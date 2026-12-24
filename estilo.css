@@ -1,56 +1,88 @@
-@font-face{font-family:"Londrina Solid";src:url(fontes/londrina-solid.woff2);font-weight:900;font-display:swap}
-@font-face{font-family:Rubik;src:url(fontes/rubik.woff2);font-weight:300 900;font-display:swap}
-:root{color-scheme:dark;--menta:#3fe3bb;--texto:#f1fbf8;--caixa:#081512e0}
+@font-face{font-family:Amongus;src:url(fontes/amongus.woff2);font-display:swap}
+@font-face{font-family:"VCR OSD Mono";src:url(fontes/vcr-osd-mono.woff2);font-display:swap}
+:root{color-scheme:dark;--menta:#3fe3bb;--texto:#f1fbf8;--caixa:#081512e6;
+  --titulo:Amongus,Impact,sans-serif;--corpo:"VCR OSD Mono",ui-monospace,Consolas,monospace;
+  --mola:cubic-bezier(.3,1.6,.5,1);--solta:cubic-bezier(.3,1.9,.5,1)}
+/* Curvas de mola reais: passam do ponto e voltam. */
+@supports(transition-timing-function:linear(0,1)){:root{
+  --mola:linear(0,.067,.234,.453,.68,.884,1.047,1.158,1.218,1.233,1.215,1.174,1.123,1.07,1.023,.986,.961,.948,.946,.951,.96,.973,.985,.996,1.004,1.009,1.012,1.013,1.011,1.009,1.006,1.003,1.001,.999,.998,.997,1);
+  --solta:linear(0,.138,.471,.866,1.204,1.409,1.458,1.374,1.212,1.031,.885,.803,.792,.839,.917,.999,1.062,1.094,1.093,1.068,1.031,.995,.968,.956,.958,.971,.989,1.005,1.016,1.021,1.018,1.012,1.004,.997,.992,.991,1)}}
 *{box-sizing:border-box;min-width:0}
 html{background:#2e5654}
-body{margin:0;min-height:100svh;display:flex;flex-direction:column;color:var(--texto);font:17px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,p{margin:0}
+body{margin:0;min-height:100svh;display:flex;flex-direction:column;color:var(--texto);font:16px/1.5 var(--corpo);overflow-x:clip}
+h1,h2,h3,p{margin:0;font-weight:400}
 img{display:block;width:100%;height:auto}
 :focus-visible{outline:3px solid #fff;outline-offset:4px;border-radius:10px}
 h2:focus{outline:0}
 [hidden]{display:none!important}
 
-/* A sobra de 4% em volta do fundo esconde a borda quando a câmera anda. */
-.fundo{position:fixed;inset:-4%;z-index:-1;background:url(imagens/fundo.webp) center/cover;will-change:transform}
+/* A sobra de 5% em volta do fundo esconde a borda quando a câmera anda. */
+.fundo{position:fixed;inset:-5%;z-index:-2;background:url(imagens/fundo.webp) center/cover;will-change:transform}
+.ceu{position:fixed;inset:0;z-index:-1;pointer-events:none;will-change:transform}
+.ceu img{position:absolute;left:0;top:0;opacity:.9;will-change:transform}
 .camada{will-change:transform}
 
 main{flex:1;width:100%;max-width:1500px;margin:auto;padding:24px max(4vw,16px);display:grid;grid-template-columns:min(40vw,66svh) minmax(0,1fr);gap:clamp(24px,5vw,90px);align-items:center;align-content:center}
-.esquerda{display:grid;gap:3svh;animation:chega-esquerda .9s cubic-bezier(.2,.8,.2,1) backwards}
-.direita{animation:chega .9s .18s cubic-bezier(.2,.8,.2,1) backwards}
-.logo img{filter:drop-shadow(0 12px 9px #0006)}
+.esquerda{display:grid;gap:3svh}
+.logo,.painel{position:relative}
+.logo{transform-origin:50% 100%;animation:cai .95s both}
+.sombra{position:absolute;pointer-events:none;will-change:transform}
+.logo .sombra{left:-7.6%;top:-11%;width:115.3%}
+.painel .sombra{left:-8.5%;top:-7%;width:117.1%}
+.logo img+img,.painel .sombra+img{position:relative}
 
-.painel{position:relative;width:89%;margin:auto}
-.painel>img{filter:drop-shadow(0 14px 12px #0006)}
-.botao{position:absolute;left:12.7%;width:75.2%;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .28s cubic-bezier(.3,1.7,.5,1),filter .2s}
+.painel{width:89%;margin:auto;transform-origin:50% -30%;animation:balanca 1.15s .28s var(--mola) both}
+.botao{position:absolute;left:12.7%;width:75.2%;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;will-change:transform}
 #windows{top:12%}
 #android{top:50.9%}
-.botao:hover,.botao:focus-visible{transform:scale(1.045) rotate(-1deg);filter:brightness(1.14)}
-.botao:active{transform:scale(.95);transition-duration:.08s}
-.espera img{filter:saturate(.35) brightness(.62)}
-.espera span{position:absolute;right:-5%;top:-9%;padding:.25em .75em;border-radius:8px;background:#ffd23f;color:#251b00;font-weight:700;font-size:clamp(13px,1.9svh,17px);transform:rotate(5deg);box-shadow:0 3px 0 #0005}
-.versao{margin-top:1.4svh;text-align:center;font-size:15px;text-shadow:0 1px 4px #0a2422}
+.brilho{position:absolute;inset:0;overflow:hidden;pointer-events:none;-webkit-mask:url(imagens/windows.webp) center/100% 100%;mask:url(imagens/windows.webp) center/100% 100%}
+.brilho::before{content:"";position:absolute;inset:-20% 0;width:34%;background:linear-gradient(90deg,#fff0,#ffffffa6,#fff0);transform:translateX(-140%) skewX(-18deg);animation:brilha 5.5s 2.4s infinite}
+.brilho::after{content:"";position:absolute;inset:0;background:#fff;opacity:0;transition:opacity .2s}
+#windows:hover .brilho::after,#windows:focus-visible .brilho::after{opacity:.1}
+.espera>img{filter:saturate(.35) brightness(.62)}
+.espera span{position:absolute;right:-6%;top:-10%;padding:.3em .7em;border-radius:8px;background:#ffd23f;color:#251b00;font-size:clamp(12px,1.8svh,16px);transform-origin:88% 0;transform:rotate(5deg);box-shadow:0 3px 0 #0005;animation:placa 4.5s ease-in-out infinite alternate}
+.versao{margin-top:1.6svh;text-align:center;font-size:14px;text-shadow:0 1px 4px #0a2422;animation:sobe .7s .9s var(--mola) both}
 
 .tela{display:grid;gap:clamp(14px,2.6svh,26px);justify-items:start}
-h2{font:900 clamp(34px,min(4.4vw,7.6svh),76px)/1 "Londrina Solid",Rubik,sans-serif;text-wrap:balance;text-shadow:0 4px 0 #0b2a27}
-.caixa{width:100%;padding:clamp(14px,2.6svh,26px) clamp(16px,2vw,30px);background:var(--caixa);border:2px solid #3fe3bb66;border-radius:16px;box-shadow:0 12px 26px #0004;transition:transform .25s,border-color .25s}
-.caixa h3{margin-bottom:.2em;color:var(--menta);font:900 clamp(23px,3.4svh,31px)/1.15 "Londrina Solid",Rubik,sans-serif}
-.caixa p,.caixa ol{max-width:62ch}
-.caixa ol{margin:0;padding-left:1.3em}
-.voltar{min-height:46px;padding:0 24px;border:0;border-radius:12px;background:var(--menta);color:#04211a;font:700 17px Rubik,sans-serif;cursor:pointer;box-shadow:0 5px 0 #0e5d4c;transition:transform .15s,box-shadow .15s}
-.voltar:hover{transform:translateY(-2px);box-shadow:0 7px 0 #0e5d4c}
-.voltar:active{transform:translateY(4px);box-shadow:0 1px 0 #0e5d4c}
-.tela.entra>*{animation:chega .5s cubic-bezier(.2,.8,.2,1) backwards}
-.tela.entra>:nth-child(2){animation-delay:.08s}
-.tela.entra>:nth-child(3){animation-delay:.16s}
-.tela.entra>:nth-child(4){animation-delay:.24s}
-.tela.sai{opacity:0;transform:translateX(-26px);transition:opacity .18s,transform .18s}
+h2{font:400 clamp(40px,min(5.2vw,9.4svh),92px)/1 var(--titulo);text-wrap:balance;text-shadow:0 4px 0 #0b2a27}
+.palavra{display:inline-block;white-space:nowrap}
+.letra{display:inline-block;transform-origin:50% 90%;animation:pula .75s calc(var(--atraso) + var(--i)*24ms) var(--mola) both}
+.letra.toque{animation:cutuca .7s var(--solta)}
+#inicio{--atraso:.35s}
+.tela{--atraso:0s}
+.caixa{position:relative;width:100%;padding:clamp(14px,2.4svh,24px) clamp(16px,2vw,28px);background:var(--caixa);border:2px solid #3fe3bb66;border-radius:16px;box-shadow:0 12px 26px #0004;transition:transform .8s var(--mola),border-color .2s;will-change:transform}
+.tela>:not(.titulo){animation:chega .85s calc(var(--atraso) + .22s) var(--mola) backwards}
+.tela>:nth-child(3){animation-delay:calc(var(--atraso) + .34s)}
+.tela>:nth-child(4){animation-delay:calc(var(--atraso) + .46s)}
+.caixa h3{margin-bottom:.15em;color:var(--menta);font:400 clamp(26px,3.9svh,36px)/1.15 var(--titulo)}
+.caixa p,.caixa ol{max-width:64ch}
+.caixa ol{margin:0;padding-left:2em}
+.voltar{min-height:46px;padding:0 24px;border:0;border-radius:12px;background:var(--menta);color:#04211a;font:17px var(--corpo);cursor:pointer;box-shadow:0 5px 0 #0e5d4c;transition:transform .5s var(--mola)}
+.voltar:hover{transform:translateY(-3px) rotate(-2deg)}
+.voltar:active{transform:translateY(4px) scale(1.04,.92);transition-duration:.08s}
+.tela.sai{pointer-events:none}
+.tela.sai>*{animation:vai .26s calc(var(--n)*45ms) cubic-bezier(.6,-.3,.9,.6) forwards!important}
 
-footer{padding:0 max(4vw,16px) max(14px,env(safe-area-inset-bottom,0px));text-align:center;font-size:13px;line-height:1.4;color:#d7ebe6}
-footer p{max-width:120ch;margin:auto}
+footer{padding:0 max(4vw,16px) max(14px,env(safe-area-inset-bottom,0px));text-align:center;font-size:12px;line-height:1.4;color:#d7ebe6}
+footer p{max-width:130ch;margin:auto}
 
-@keyframes chega{from{opacity:0;transform:translateX(46px)}}
-@keyframes chega-esquerda{from{opacity:0;transform:translateX(-46px) scale(.96)}}
-@media(hover:hover){.caixa:hover{transform:translateY(-4px);border-color:var(--menta)}}
+/* A logo cai, amassa no chão, estica e assenta. */
+@keyframes cai{
+  0%{transform:translateY(-130%) rotate(-7deg) scale(.94,1.08);animation-timing-function:cubic-bezier(.55,0,.9,.55)}
+  42%{transform:translateY(0) rotate(1deg) scale(.96,1.06);animation-timing-function:ease-out}
+  54%{transform:scale(1.09,.82);animation-timing-function:ease-in-out}
+  70%{transform:translateY(-4%) scale(.97,1.06);animation-timing-function:ease-in-out}
+  85%{transform:scale(1.02,.97);animation-timing-function:ease-in-out}
+  100%{transform:none}}
+@keyframes balanca{from{opacity:0;transform:translateY(-45%) rotate(-13deg)}}
+@keyframes sobe{from{opacity:0;transform:translateY(16px)}}
+@keyframes pula{from{opacity:0;transform:translateY(.7em) rotate(14deg) scale(.4)}}
+@keyframes cutuca{from{transform:translateY(-.22em) rotate(-9deg) scale(1.12,.94)}}
+@keyframes chega{from{opacity:0;transform:translateX(90px) rotate(2.5deg) scale(.94)}}
+@keyframes vai{to{opacity:0;transform:translateX(-80px) rotate(-3deg) scale(.95)}}
+@keyframes brilha{0%{transform:translateX(-140%) skewX(-18deg)}22%,100%{transform:translateX(330%) skewX(-18deg)}}
+@keyframes placa{from{transform:rotate(2deg)}to{transform:rotate(9deg)}}
+@media(hover:hover){.caixa:hover{transform:translateY(-6px) rotate(-.6deg) scale(1.012);border-color:var(--menta)}}
 
 /* Tela em pé: tudo em uma coluna, com o fundo girado para manter os detalhes nas bordas. */
 @media(max-aspect-ratio:1/1){
@@ -59,14 +91,14 @@ footer p{max-width:120ch;margin:auto}
   .esquerda{width:min(86vw,52svh);gap:20px}
   .direita{width:min(100%,720px)}
   #inicio h2{text-align:center;justify-self:center}
-  h2{font-size:clamp(34px,8vw,64px)}
+  h2{font-size:clamp(40px,10vw,78px)}
   footer{padding-top:4px}
 }
 /* Celular deitado: pouca altura. */
 @media(min-aspect-ratio:1/1) and (max-height:480px){
-  body{font-size:15px}
+  body{font-size:14px}
   main{padding-block:14px}
   .tela{gap:10px}
   .caixa{padding:10px 16px}
 }
-@media(prefers-reduced-motion:reduce){*,.tela.entra>*{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

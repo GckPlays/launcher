@@ -16,43 +16,45 @@
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
-<div class="fundo" data-camera="-14" aria-hidden="true"></div>
+<div class="fundo" data-camera="-16" aria-hidden="true"></div>
+<div id="ceu" class="ceu" data-camera="-7" aria-hidden="true"></div>
 
 <main>
   <div class="esquerda">
-    <div class="camada" data-camera="16"><h1 class="logo"><img src="imagens/logo.webp" width="786" height="361" alt="GCK Launcher"></h1></div>
-    <div class="camada" data-camera="8">
+    <div class="camada" data-camera="20" data-giro="5"><h1 class="logo"><img class="sombra" src="imagens/sombra-logo.webp" alt=""><img src="imagens/logo.webp" width="786" height="361" alt="GCK Launcher"></h1></div>
+    <div class="camada" data-camera="11" data-giro="7">
       <div class="painel">
+        <img class="sombra" src="imagens/sombra-painel.webp" alt="">
         <img src="imagens/painel.webp" width="701" height="576" alt="">
-        <a id="windows" class="botao" href="https://github.com/GckPlays/launcher/releases/latest/download/GCK-Launcher.zip"><img src="imagens/windows.webp" width="526" height="206" alt="Baixar para Windows"></a>
+        <a id="windows" class="botao" href="https://github.com/GckPlays/launcher/releases/latest/download/GCK-Launcher.zip"><img src="imagens/windows.webp" width="526" height="206" alt="Baixar para Windows"><i class="brilho"></i></a>
         <button id="android" class="botao espera" type="button"><img src="imagens/android.webp" width="529" height="208" alt="Android"><span>Em breve</span></button>
       </div>
       <p id="versao" class="versao">Grátis para Windows 10 e 11 de 64 bits</p>
     </div>
   </div>
 
-  <div class="camada direita" data-camera="4" aria-live="polite">
+  <div class="camada direita" data-camera="5" data-giro="2" aria-live="polite">
     <section id="inicio" class="tela">
-      <h2>Digite o código do vídeo e entre na partida</h2>
+      <h2 class="titulo">Digite o código do vídeo e entre na partida</h2>
       <div class="caixa"><h3>Como funciona</h3><p>Pegue o código no vídeo do GCK Plays, abra o launcher e digite em Gck Code. Ele baixa os mods certos e abre o Among Us pronto para jogar.</p></div>
       <div class="caixa"><h3>Seu jogo fica intacto</h3><p>Os mods usam uma cópia separada do Among Us. Você precisa ter o jogo instalado; o teste foi feito com a versão da Steam.</p></div>
     </section>
 
     <section id="baixando" class="tela" hidden>
-      <h2 tabindex="-1">O download começou</h2>
+      <h2 tabindex="-1" class="titulo">O download começou</h2>
       <div class="caixa"><h3>Para instalar</h3><ol><li>Clique no .zip com o botão direito e escolha "Extrair tudo".</li><li>Abra o GCK Launcher.exe, sem separar os arquivos da pasta.</li><li>Entre em Gck Code e digite o código.</li></ol></div>
       <div class="caixa"><h3>Se o Windows avisar</h3><p>O launcher é novo e não tem assinatura digital, então pode aparecer "O Windows protegeu o computador". Se o antivírus mostrar o nome de uma ameaça, não abra o arquivo e avise nos comentários do canal.</p></div>
       <button class="voltar" type="button">Voltar</button>
     </section>
 
     <section id="aguarde" class="tela" hidden>
-      <h2 tabindex="-1">A versão para Android ainda não saiu</h2>
+      <h2 tabindex="-1" class="titulo">A versão para Android ainda não saiu</h2>
       <div class="caixa"><h3>Em desenvolvimento</h3><p>O download vai aparecer neste botão quando estiver pronto. Não instale arquivos de outros sites que digam ser o GCK Launcher.</p></div>
       <button class="voltar" type="button">Voltar</button>
     </section>
 
     <section id="sem-versao" class="tela" hidden>
-      <h2 tabindex="-1">O download abre em breve</h2>
+      <h2 tabindex="-1" class="titulo">O download abre em breve</h2>
       <div class="caixa"><h3>Falta pouco</h3><p>A primeira versão para Windows ainda não foi publicada. Volte aqui quando o GCK avisar no canal.</p></div>
       <button class="voltar" type="button">Voltar</button>
     </section>
