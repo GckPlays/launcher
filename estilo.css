@@ -16,41 +16,34 @@ img{display:block;width:100%;height:auto}
 h2:focus{outline:0}
 [hidden]{display:none!important}
 
-/* A sobra de 5% em volta do fundo esconde a borda quando a câmera anda. */
-.fundo{position:fixed;inset:-5%;z-index:-2;background:url(imagens/fundo.webp) center/cover;will-change:transform}
-.ceu{position:fixed;inset:0;z-index:-1;pointer-events:none;will-change:transform}
-.ceu img{position:absolute;left:0;top:0;opacity:.9;will-change:transform}
-.camada{will-change:transform}
+/* Para rodar liso, o fundo nunca se move e só as peças pequenas são redesenhadas a cada quadro. */
+.fundo{position:fixed;inset:0;z-index:-2;background:url(imagens/fundo.webp) center/cover}
+.ceu{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.ceu img{position:absolute;left:0;top:0;will-change:transform}
+.camada[data-giro]{will-change:transform}
 
 main{flex:1;width:100%;max-width:1500px;margin:auto;padding:24px max(4vw,16px);display:grid;grid-template-columns:min(40vw,66svh) minmax(0,1fr);gap:clamp(24px,5vw,90px);align-items:center;align-content:center}
 .esquerda{display:grid;gap:3svh}
 .logo,.painel{position:relative}
-.logo{transform-origin:50% 100%;animation:cai .95s both}
-.sombra{position:absolute;pointer-events:none;will-change:transform}
-.logo .sombra{left:-7.6%;top:-11%;width:115.3%}
-.painel .sombra{left:-8.5%;top:-7%;width:117.1%}
-.logo img+img,.painel .sombra+img{position:relative}
+.logo{aspect-ratio:786/361;transform-origin:50% 100%;animation:cai .95s both,flutua 5s 1.4s ease-in-out infinite alternate}
+.logo img{position:absolute;left:-7.63%;top:-16.62%;width:115.27%;max-width:none}
 
-.painel{width:89%;margin:auto;transform-origin:50% -30%;animation:balanca 1.15s .28s var(--mola) both}
-.botao{position:absolute;left:12.7%;width:75.2%;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;will-change:transform}
+.painel{width:89%;aspect-ratio:701/576;margin:auto;transform-origin:50% -30%;animation:balanca 1.15s .28s var(--mola) both}
+.painel>img{position:absolute;left:-8.56%;top:-10.42%;width:117.12%;max-width:none}
+.botao{position:absolute;left:12.7%;width:75.2%;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #windows{top:12%}
 #android{top:50.9%}
-.brilho{position:absolute;inset:0;overflow:hidden;pointer-events:none;-webkit-mask:url(imagens/windows.webp) center/100% 100%;mask:url(imagens/windows.webp) center/100% 100%}
-.brilho::before{content:"";position:absolute;inset:-20% 0;width:34%;background:linear-gradient(90deg,#fff0,#ffffffa6,#fff0);transform:translateX(-140%) skewX(-18deg);animation:brilha 5.5s 2.4s infinite}
-.brilho::after{content:"";position:absolute;inset:0;background:#fff;opacity:0;transition:opacity .2s}
-#windows:hover .brilho::after,#windows:focus-visible .brilho::after{opacity:.1}
-.espera>img{filter:saturate(.35) brightness(.62)}
-.espera span{position:absolute;right:-6%;top:-10%;padding:.3em .7em;border-radius:8px;background:#ffd23f;color:#251b00;font-size:clamp(12px,1.8svh,16px);transform-origin:88% 0;transform:rotate(5deg);box-shadow:0 3px 0 #0005;animation:placa 4.5s ease-in-out infinite alternate}
+.espera span{position:absolute;right:-6%;top:-10%;padding:.3em .7em;border-radius:8px;background:#ffd23f;color:#251b00;font-size:clamp(12px,1.8svh,16px);transform-origin:88% 0;transform:rotate(5deg);box-shadow:0 3px 0 #0005}
 .versao{margin-top:1.6svh;text-align:center;font-size:14px;text-shadow:0 1px 4px #0a2422;animation:sobe .7s .9s var(--mola) both}
 
 .tela{display:grid;gap:clamp(14px,2.6svh,26px);justify-items:start}
 h2{font:400 clamp(40px,min(5.2vw,9.4svh),92px)/1 var(--titulo);text-wrap:balance;text-shadow:0 4px 0 #0b2a27}
-.palavra{display:inline-block;white-space:nowrap}
-.letra{display:inline-block;transform-origin:50% 90%;animation:pula .75s calc(var(--atraso) + var(--i)*24ms) var(--mola) both}
-.letra.toque{animation:cutuca .7s var(--solta)}
+.palavra{display:inline-block}
+.palavra{transform-origin:50% 90%;animation:pula .75s calc(var(--atraso) + var(--i)*60ms) var(--mola) backwards}
+.palavra.toque{animation:cutuca .7s var(--solta)}
 #inicio{--atraso:.35s}
 .tela{--atraso:0s}
-.caixa{position:relative;width:100%;padding:clamp(14px,2.4svh,24px) clamp(16px,2vw,28px);background:var(--caixa);border:2px solid #3fe3bb66;border-radius:16px;box-shadow:0 12px 26px #0004;transition:transform .8s var(--mola),border-color .2s;will-change:transform}
+.caixa{position:relative;width:100%;padding:clamp(14px,2.4svh,24px) clamp(16px,2vw,28px);background:var(--caixa);border:2px solid #3fe3bb66;border-radius:16px;box-shadow:0 12px 26px #0004;transition:transform .8s var(--mola),border-color .2s}
 .tela>:not(.titulo){animation:chega .85s calc(var(--atraso) + .22s) var(--mola) backwards}
 .tela>:nth-child(3){animation-delay:calc(var(--atraso) + .34s)}
 .tela>:nth-child(4){animation-delay:calc(var(--atraso) + .46s)}
@@ -74,14 +67,13 @@ footer p{max-width:130ch;margin:auto}
   70%{transform:translateY(-4%) scale(.97,1.06);animation-timing-function:ease-in-out}
   85%{transform:scale(1.02,.97);animation-timing-function:ease-in-out}
   100%{transform:none}}
+@keyframes flutua{to{transform:translateY(-7px) rotate(.7deg)}}
 @keyframes balanca{from{opacity:0;transform:translateY(-45%) rotate(-13deg)}}
 @keyframes sobe{from{opacity:0;transform:translateY(16px)}}
-@keyframes pula{from{opacity:0;transform:translateY(.7em) rotate(14deg) scale(.4)}}
-@keyframes cutuca{from{transform:translateY(-.22em) rotate(-9deg) scale(1.12,.94)}}
+@keyframes pula{from{opacity:0;transform:translateY(.7em) rotate(8deg) scale(.6)}}
+@keyframes cutuca{from{transform:translateY(-.14em) rotate(-4deg) scale(1.06,.95)}}
 @keyframes chega{from{opacity:0;transform:translateX(90px) rotate(2.5deg) scale(.94)}}
 @keyframes vai{to{opacity:0;transform:translateX(-80px) rotate(-3deg) scale(.95)}}
-@keyframes brilha{0%{transform:translateX(-140%) skewX(-18deg)}22%,100%{transform:translateX(330%) skewX(-18deg)}}
-@keyframes placa{from{transform:rotate(2deg)}to{transform:rotate(9deg)}}
 @media(hover:hover){.caixa:hover{transform:translateY(-6px) rotate(-.6deg) scale(1.012);border-color:var(--menta)}}
 
 /* Tela em pé: tudo em uma coluna, com o fundo girado para manter os detalhes nas bordas. */

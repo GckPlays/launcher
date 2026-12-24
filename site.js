@@ -1,32 +1,23 @@
 const $ = id => document.getElementById(id);
 const parado = matchMedia('(prefers-reduced-motion: reduce)');
 
-// ---------- Letras dos títulos ----------
-// Cada letra vira um pedaço animado. Leitores de tela continuam lendo a frase inteira.
+// ---------- Palavras dos títulos ----------
+// Cada palavra pula sozinha. Leitores de tela continuam lendo a frase inteira.
 document.querySelectorAll('.titulo').forEach(h => {
   const frase = h.textContent;
-  let i = 0;
   h.setAttribute('aria-label', frase);
-  h.replaceChildren(...frase.split(' ').flatMap(p => {
+  h.replaceChildren(...frase.split(' ').flatMap((p, i) => {
     const palavra = document.createElement('span');
     palavra.className = 'palavra';
     palavra.ariaHidden = 'true';
-    for (const c of p) {
-      const letra = document.createElement('span');
-      letra.className = 'letra';
-      letra.textContent = c;
-      letra.style.setProperty('--i', i++);
-      palavra.append(letra);
-    }
+    palavra.textContent = p;
+    palavra.style.setProperty('--i', i);
+    palavra.addEventListener('animationend', () => palavra.classList.remove('toque'));
+    palavra.addEventListener('pointerenter', () => {
+      if (!palavra.getAnimations().some(a => a.playState === 'running')) palavra.classList.add('toque');
+    });
     return [palavra, ' '];
   }));
-  h.addEventListener('pointerover', e => {
-    const l = e.target.closest('.letra');
-    if (!l || l.getAnimations().some(a => a.playState === 'running')) return;
-    l.classList.remove('toque');
-    void l.offsetWidth;
-    l.classList.add('toque');
-  });
 });
 
 // ---------- Troca das telas da direita ----------
@@ -76,24 +67,26 @@ function andar(dt) {
 // ---------- Câmera ----------
 const cam = { x: mola(26, 7), y: mola(26, 7), zoom: mola(70, 9) };
 const camadas = [...document.querySelectorAll('[data-camera]')].map(el => ({
-  el, f: +el.dataset.camera, giro: +(el.dataset.giro || 0), sombra: el.querySelector('.sombra')
+  el, f: +el.dataset.camera, giro: +(el.dataset.giro || 0)
 }));
 addEventListener('pointermove', e => {
   if (e.pointerType !== 'mouse') return;
   cam.x.alvo = e.clientX / innerWidth * 2 - 1;
   cam.y.alvo = e.clientY / innerHeight * 2 - 1;
+  acordar();
 }, { passive: true });
-document.documentElement.addEventListener('pointerleave', () => { cam.x.alvo = cam.y.alvo = 0; });
+document.documentElement.addEventListener('pointerleave', () => { cam.x.alvo = cam.y.alvo = 0; acordar(); });
 
 // ---------- Botões de gelatina ----------
 const botoes = ['windows', 'android'].map(id => {
   const el = $(id);
   const b = { el, tam: mola(320, 13, 1), amassa: mola(420, 12), giro: mola(210, 8), x: mola(200, 14), y: mola(200, 14) };
-  const solta = () => { b.tam.alvo = 1; b.amassa.alvo = b.giro.alvo = b.x.alvo = b.y.alvo = 0; };
+  const solta = () => { acordar(); b.tam.alvo = 1; b.amassa.alvo = b.giro.alvo = b.x.alvo = b.y.alvo = 0; };
   el.addEventListener('pointerenter', e => {
     if (e.pointerType !== 'mouse') return;
     b.tam.alvo = 1.07;
     b.amassa.vel += 1.6;
+    acordar();
   });
   el.addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse') return;
@@ -105,9 +98,9 @@ const botoes = ['windows', 'android'].map(id => {
     b.giro.alvo = px * 2.4;
   });
   el.addEventListener('pointerleave', solta);
-  el.addEventListener('pointerdown', () => { b.amassa.alvo = .16; });
-  for (const fim of ['pointerup', 'pointercancel']) el.addEventListener(fim, () => { b.amassa.alvo = 0; });
-  el.addEventListener('focus', () => { if (el.matches(':focus-visible')) b.tam.alvo = 1.07; });
+  el.addEventListener('pointerdown', () => { b.amassa.alvo = .16; acordar(); });
+  for (const fim of ['pointerup', 'pointercancel']) el.addEventListener(fim, () => { b.amassa.alvo = 0; acordar(); });
+  el.addEventListener('focus', () => { if (el.matches(':focus-visible')) { b.tam.alvo = 1.07; acordar(); } });
   el.addEventListener('blur', solta);
   return b;
 });
@@ -143,13 +136,15 @@ let publicado = 'talvez';
 $('windows').addEventListener('click', e => {
   bWindows.amassa.vel += 5;
   cam.zoom.vel += .5;
+  acordar();
   if (publicado === 'nao') { e.preventDefault(); mostrar('sem-versao'); return; }
   mostrar('baixando');
-  for (let n = 0; n < 4; n++) setTimeout(tripulante, n * 140, 2300 + n * 200, 90 + n * 12, .12 + n * .2);
+  for (let n = 0; n < 3; n++) setTimeout(tripulante, n * 180, 2400 + n * 200, 90 + n * 14, .14 + n * .26);
 });
 $('android').addEventListener('click', () => {
   if ($('android').dataset.link) { bAndroid.amassa.vel += 5; location.href = $('android').dataset.link; return; }
   bAndroid.giro.vel += 150; // balança a cabeça: ainda não
+  acordar();
   mostrar('aguarde');
 });
 document.querySelectorAll('.voltar').forEach(b => b.addEventListener('click', () => mostrar('inicio')));
@@ -169,36 +164,34 @@ fetch('https://api.github.com/repos/GckPlays/launcher/releases/latest').then(asy
     a.dataset.link = 'https://github.com/GckPlays/launcher/releases/latest/download/GCK-Launcher.apk';
     a.classList.remove('espera');
     a.querySelector('span').remove();
+    a.querySelector('img').src = 'imagens/android.webp';
     a.querySelector('img').alt = 'Baixar para Android';
   }
 }).catch(() => {});
 
 // ---------- Quadro a quadro ----------
-let antes = 0;
+// Só roda enquanto alguma mola se mexe. Com tudo parado, não gasta nada.
+let antes = 0, acordado = false;
+function acordar() {
+  if (acordado || parado.matches) return;
+  acordado = true;
+  requestAnimationFrame(t => { antes = t - 16; quadro(t); });
+}
 function quadro(t) {
-  if (parado.matches) {
-    camadas.forEach(c => c.el.style.transform = '');
-    botoes.forEach(b => b.el.style.transform = '');
-    return;
-  }
   andar(Math.min(.05, Math.max(.001, (t - antes) / 1000)));
   antes = t;
-  const cx = cam.x.v + Math.sin(t / 2900) * .3 + Math.sin(t / 4700) * .16;
-  const cy = cam.y.v + Math.cos(t / 3400) * .3 + Math.sin(t / 5300) * .16;
-  for (const { el, f, giro, sombra } of camadas) {
-    const zoom = 1 + cam.zoom.v * f * .02;
-    el.style.transform = (giro ? 'perspective(1100px) ' : '')
-      + `translate3d(${-cx * f}px,${-cy * f * .75}px,0)`
-      + (giro ? ` rotateX(${-cy * giro * .7}deg) rotateY(${cx * giro}deg)` : '')
-      + ` scale(${zoom})`;
-    if (sombra) sombra.style.transform = `translate3d(${cx * f * .6}px,${14 + cy * f * .5}px,0)`;
-  }
+  const quieto = molas.every(m => Math.abs(m.alvo - m.v) < .0006 && Math.abs(m.vel) < .003);
+  if (quieto) for (const m of molas) { m.v = m.alvo; m.vel = 0; }
+  const cx = cam.x.v, cy = cam.y.v, n = v => v.toFixed(3);
+  for (const { el, f, giro } of camadas)
+    el.style.transform = `translate3d(${n(-cx * f)}px,${n(-cy * f * .75)}px,0) rotate(${n(cx * giro)}deg) scale(${n(1 + cam.zoom.v * f * .02)})`;
   for (const { el, tam, amassa, giro, x, y } of botoes)
-    el.style.transform = `translate3d(${x.v}px,${y.v}px,0) rotate(${giro.v}deg) scale(${tam.v * (1 + amassa.v * .55)},${tam.v * (1 - amassa.v)})`;
-  requestAnimationFrame(quadro);
+    el.style.transform = `translate(${n(x.v)}px,${n(y.v)}px) rotate(${n(giro.v)}deg) scale(${n(tam.v * (1 + amassa.v * .55))},${n(tam.v * (1 - amassa.v))})`;
+  if (quieto || parado.matches) acordado = false;
+  else requestAnimationFrame(quadro);
 }
-function comecar() { requestAnimationFrame(t => { antes = t; quadro(t); }); }
-comecar();
-parado.addEventListener('change', () => { if (!parado.matches) comecar(); });
+parado.addEventListener('change', () => {
+  for (const { el } of [...camadas, ...botoes]) el.style.transform = '';
+});
 // A câmera treme quando a logo bate no chão.
-setTimeout(() => { cam.y.vel -= 5; cam.zoom.vel -= .18; bWindows.amassa.vel += 2.5; bAndroid.amassa.vel += 2.5; }, 420);
+setTimeout(() => { cam.y.vel -= 5; cam.zoom.vel -= .18; bWindows.amassa.vel += 2.5; bAndroid.amassa.vel += 2.5; acordar(); }, 420);
