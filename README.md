@@ -2,7 +2,7 @@
 
 Launcher de mods de Among Us do canal **GCK Plays**. Você digita o código que aparece no vídeo e ele prepara os mods da partida.
 
-![Menu do GCK Launcher](imagens/menu.webp)
+![GCK Launcher](imagens/compartilhar.jpg)
 
 ## Baixar
 
