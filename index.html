@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>GCK Launcher</title>
+<meta name="description" content="Digite o código do vídeo e jogue Among Us com os mesmos mods do GCK Plays. Grátis para Windows.">
+<meta property="og:title" content="GCK Launcher">
+<meta property="og:description" content="Digite o código do vídeo e jogue Among Us com os mesmos mods do GCK Plays.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://gckplays.github.io/launcher/">
+<meta property="og:image" content="https://gckplays.github.io/launcher/imagens/compartilhar.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#2f6f69">
+<link rel="icon" href="imagens/icone.png">
+<style>
+@font-face{font-family:Rubik;src:url(fontes/Rubik_400Regular.ttf);font-weight:400;font-display:swap}
+@font-face{font-family:Rubik;src:url(fontes/Rubik_700Bold.ttf);font-weight:700;font-display:swap}
+:root{color-scheme:dark;--fundo:#07120f;--mar:#123b36;--menta:#35e0b5;--texto:#eefaf6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--fundo);color:var(--texto);font:17px/1.6 Rubik,system-ui,sans-serif;overflow-x:clip}
+img{max-width:100%;height:auto;display:block}
+h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,3.6vw,48px)}h2{font-size:clamp(28px,3.2vw,42px)}h3{font-size:21px}
+p{margin:0}a{color:var(--menta)}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.faixa{padding:clamp(48px,7vw,96px) max(5vw,16px)}
+.dentro{max-width:1180px;margin:auto}
+.topo{position:relative;min-height:min(100svh,860px);overflow:hidden;background:#2f6f69 url(imagens/bg.webp) center/cover;display:flex;align-items:center;padding:40px max(5vw,16px)}
+.chamada{position:relative;z-index:1;width:min(43vw,540px);display:grid;gap:22px;justify-items:start}
+.chamada p{font-size:19px;text-shadow:0 1px 6px #0b2a26}
+.chamada h1{text-shadow:0 2px 10px #0b2a26}
+.logo{width:min(100%,430px);filter:drop-shadow(0 12px 10px #0007)}
+.botao{display:inline-block;background:var(--menta);color:#04211a;font-weight:700;font-size:20px;text-decoration:none;padding:16px 28px;border-radius:12px;box-shadow:0 6px 0 #0e6b56}
+.botao:hover{background:#6af0cf}.botao:active{transform:translateY(4px);box-shadow:0 2px 0 #0e6b56}
+.topo .nota{font-size:15px}
+.janela{position:absolute;right:0;top:50%;width:min(50vw,900px);aspect-ratio:1188/997;transform:translateY(-50%)}
+.janela img{position:absolute}
+.janela .cheia{inset:0;width:100%;height:100%}
+.janela .espaco{left:5%;top:7%;width:95%;height:87%}
+.voa{animation:voa 9s ease-in-out infinite alternate}
+@keyframes voa{to{transform:translate(18px,-26px) rotate(14deg)}}
+.passos{background:var(--mar)}
+.passos ol{list-style:none;margin:40px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px}
+.passos li{display:grid;gap:12px;align-content:start}
+.passos li img{height:104px;width:auto}
+.par{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,72px);align-items:center}
+.par div{display:grid;gap:18px}
+.par img{border-radius:14px;box-shadow:0 24px 60px #000a}
+.inverso{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
+.aviso{background:#c8f3e6;color:#06251e}
+.aviso a{color:#075c49}
+.aviso .colunas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px;margin:32px 0}
+.colunas div{display:grid;gap:10px;align-content:start}
+.fim{text-align:center;display:grid;gap:24px;justify-items:center}
+footer{background:#040a09;color:#a9c4bc;font-size:14px;padding:32px max(5vw,16px)}
+footer p+p{margin-top:10px}
+@media(max-width:760px){
+ .topo{display:block;min-height:0;padding:36px 16px 0}
+ .chamada{width:auto}
+ .janela{position:relative;top:0;transform:none;width:calc(100% + 16px);margin:28px -16px -10px 0}
+ .passos ol,.par,.aviso .colunas{grid-template-columns:minmax(0,1fr)}
+ .inverso img{order:2}
+ .passos li img{height:84px}
+}
+@media(prefers-reduced-motion:reduce){.voa{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<section class="topo">
+  <div class="chamada">
+    <img class="logo" src="imagens/logo_texto.webp" width="711" height="329" alt="GCK Launcher">
+    <h1>Digite o código do vídeo e jogue com os mesmos mods</h1>
+    <p>O launcher de mods de Among Us do GCK Plays baixa e prepara tudo para você.</p>
+    <a class="botao" href="https://github.com/GckPlays/launcher/releases/latest/download/GCK-Launcher.zip">Baixar para Windows</a>
+    <p class="nota">Grátis, para Windows 10 e 11 de 64 bits. São 62 MB.</p>
+  </div>
+  <div class="janela" aria-hidden="true">
+    <img class="espaco" src="imagens/space.webp" alt="">
+    <img class="voa" src="imagens/orange.webp" alt="" style="left:66%;top:22%;width:12%;animation-duration:11s">
+    <img class="voa" src="imagens/red.webp" alt="" style="left:26%;top:32%;width:26%">
+    <img class="voa" src="imagens/cyan.webp" alt="" style="left:56%;top:54%;width:17%;animation-duration:7s">
+    <img class="voa" src="imagens/lime.webp" alt="" style="left:80%;top:62%;width:14%;animation-duration:13s">
+    <img class="cheia" src="imagens/tablet.webp" alt="">
+  </div>
+</section>
+
+<section class="faixa passos"><div class="dentro">
+  <h2>Como entrar na partida</h2>
+  <ol>
+    <li><img src="imagens/icon_gear.webp" alt=""><h3>Baixe e extraia</h3><p>Clique no .zip com o botão direito, escolha "Extrair tudo" e abra o GCK Launcher.exe. Mantenha os arquivos da pasta juntos.</p></li>
+    <li><img src="imagens/icon_face.webp" alt=""><h3>Digite o código</h3><p>Abra Gck Code e escreva o código que o GCK compartilhou. Você vê quais mods fazem parte antes de instalar.</p></li>
+    <li><img src="imagens/icon_crew.webp" alt=""><h3>Instale e jogue</h3><p>O launcher baixa as versões certas e abre o Among Us com os mods prontos.</p></li>
+  </ol>
+</div></section>
+
+<section class="faixa"><div class="dentro par">
+  <div><h2>Um código traz o pacote inteiro</h2><p>Cada código aponta para os mods e as versões exatas daquela gravação. Todo arquivo baixado é conferido antes de ser instalado.</p></div>
+  <img src="imagens/codigo.webp" width="1316" height="615" loading="lazy" alt="Tela Gck Code com um código digitado, os mods do pacote e o botão Instalar">
+</div></section>
+
+<section class="faixa passos"><div class="dentro par inverso">
+  <img src="imagens/menu.webp" width="1280" height="720" loading="lazy" alt="Menu do GCK Launcher com os botões Gck Code, Mods e Ajustes">
+  <div><h2>Seu Among Us original fica intacto</h2><p>Cada pacote usa uma cópia separada do jogo, por isso ocupa espaço no disco. Em MODS você também encontra a galeria e pode criar perfis com os seus próprios mods.</p></div>
+</div></section>
+
+<section class="faixa aviso"><div class="dentro">
+  <h2>Antes de baixar</h2>
+  <div class="colunas">
+    <div><h3>O que você precisa</h3><p>Among Us instalado no PC. O launcher foi testado com a versão da Steam. A da Epic ainda não foi testada, e as da Microsoft Store e do Xbox não funcionam. A versão para Android está em desenvolvimento.</p></div>
+    <div><h3>Se o Windows mostrar um aviso</h3><p>O launcher é novo e não tem assinatura digital, então pode aparecer "O Windows protegeu o computador". Confira se você baixou por este site. Se o antivírus mostrar o nome de uma ameaça, não abra o arquivo, não desligue o antivírus e avise nos comentários do canal.</p></div>
+  </div>
+  <p>Para conferir o arquivo, compare o SHA-256 com o que está na <a href="https://github.com/GckPlays/launcher/releases/latest">página da versão</a>.</p>
+</div></section>
+
+<section class="faixa"><div class="dentro fim">
+  <h2>Pegue o código e entre na próxima</h2>
+  <a class="botao" href="https://github.com/GckPlays/launcher/releases/latest/download/GCK-Launcher.zip">Baixar para Windows</a>
+</div></section>
+</main>
+<footer><div class="dentro">
+  <p>GCK Launcher é gratuito, feito por fã, e não inclui o Among Us.</p>
+  <p lang="en">This mod is not affiliated with Among Us or Innersloth LLC, and the content contained therein is not endorsed or otherwise sponsored by Innersloth LLC. Portions of the materials contained herein are property of Innersloth LLC. © Innersloth LLC.</p>
+</div></footer>
+</body>
+</html>
