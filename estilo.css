@@ -16,8 +16,8 @@ img{display:block;width:100%;height:auto}
 h2:focus{outline:0}
 [hidden]{display:none!important}
 
-/* Para rodar liso, o fundo nunca se move e só as peças pequenas são redesenhadas a cada quadro. */
-.fundo{position:fixed;inset:0;z-index:-2;background:url(imagens/fundo.webp) center/cover}
+/* O fundo só anda junto com o mouse, e para de vez em PC lento (site.js). A sobra esconde a borda. */
+.fundo{position:fixed;inset:-3%;z-index:-2;background:url(imagens/fundo.webp) center/cover}
 .ceu{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
 .ceu img{position:absolute;left:0;top:0;will-change:transform}
 .camada[data-giro]{will-change:transform}
@@ -28,6 +28,7 @@ main{flex:1;width:100%;max-width:1500px;margin:auto;padding:24px max(4vw,16px);d
 .logo{aspect-ratio:786/361;transform-origin:50% 100%;animation:cai .95s both,flutua 5s 1.4s ease-in-out infinite alternate}
 .logo img{position:absolute;left:-7.63%;top:-16.62%;width:115.27%;max-width:none}
 
+.caixa-painel{animation:flutua-painel 6.5s 1.6s ease-in-out infinite alternate}
 .painel{width:89%;aspect-ratio:701/576;margin:auto;transform-origin:50% -30%;animation:balanca 1.15s .28s var(--mola) both}
 .painel>img{position:absolute;left:-8.56%;top:-10.42%;width:117.12%;max-width:none}
 .botao{position:absolute;left:12.7%;width:75.2%;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -57,6 +58,8 @@ h2{font:400 clamp(40px,min(5.2vw,9.4svh),92px)/1 var(--titulo);text-wrap:balance
 .tela.sai>*{animation:vai .26s calc(var(--n)*45ms) cubic-bezier(.6,-.3,.9,.6) forwards!important}
 
 footer{padding:0 max(4vw,16px) max(14px,env(safe-area-inset-bottom,0px));text-align:center;font-size:12px;line-height:1.4;color:#d7ebe6}
+#calma{padding:6px 8px;margin:-6px 0;border:0;border-radius:8px;background:none;text-decoration:underline;color:inherit;font:12px var(--corpo);cursor:pointer}
+#calma:hover{background:#fff2}
 footer p{max-width:130ch;margin:auto}
 
 /* A logo cai, amassa no chão, estica e assenta. */
@@ -66,8 +69,9 @@ footer p{max-width:130ch;margin:auto}
   54%{transform:scale(1.09,.82);animation-timing-function:ease-in-out}
   70%{transform:translateY(-4%) scale(.97,1.06);animation-timing-function:ease-in-out}
   85%{transform:scale(1.02,.97);animation-timing-function:ease-in-out}
-  100%{transform:none}}
-@keyframes flutua{to{transform:translateY(-7px) rotate(.7deg)}}
+  100%{transform:translateY(3px) rotate(-.6deg)}}
+@keyframes flutua{from{transform:translateY(3px) rotate(-.6deg)}to{transform:translateY(-11px) rotate(1.1deg)}}
+@keyframes flutua-painel{to{transform:translateY(9px) rotate(-1deg)}}
 @keyframes balanca{from{opacity:0;transform:translateY(-45%) rotate(-13deg)}}
 @keyframes sobe{from{opacity:0;transform:translateY(16px)}}
 @keyframes pula{from{opacity:0;transform:translateY(.7em) rotate(8deg) scale(.6)}}
@@ -93,4 +97,5 @@ footer p{max-width:130ch;margin:auto}
   .tela{gap:10px}
   .caixa{padding:10px 16px}
 }
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* Escolha feita no site. A opção do Windows não é seguida: ela vem desligada em muitos PCs e congelava tudo. */
+.calmo *,.calmo *::before,.calmo *::after{animation:none!important;transition:none!important}

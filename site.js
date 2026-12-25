@@ -1,5 +1,14 @@
 const $ = id => document.getElementById(id);
-const parado = matchMedia('(prefers-reduced-motion: reduce)');
+
+// Quem prefere menos movimento escolhe aqui no site, e a escolha fica guardada no navegador.
+const parado = { matches: false };
+try { parado.matches = localStorage.getItem('calmo') === '1'; } catch {}
+function aplicarCalma() {
+  document.documentElement.classList.toggle('calmo', parado.matches);
+  $('calma').setAttribute('aria-pressed', parado.matches);
+  $('calma').textContent = parado.matches ? 'Ligar animações' : 'Reduzir animações';
+}
+aplicarCalma();
 
 // ---------- Palavras dos títulos ----------
 // Cada palavra pula sozinha. Leitores de tela continuam lendo a frase inteira.
@@ -65,7 +74,7 @@ function andar(dt) {
 }
 
 // ---------- Câmera ----------
-const cam = { x: mola(26, 7), y: mola(26, 7), zoom: mola(70, 9) };
+const cam = { x: mola(30, 6.5), y: mola(30, 6.5), zoom: mola(70, 9) };
 const camadas = [...document.querySelectorAll('[data-camera]')].map(el => ({
   el, f: +el.dataset.camera, giro: +(el.dataset.giro || 0)
 }));
@@ -171,27 +180,42 @@ fetch('https://api.github.com/repos/GckPlays/launcher/releases/latest').then(asy
 
 // ---------- Quadro a quadro ----------
 // Só roda enquanto alguma mola se mexe. Com tudo parado, não gasta nada.
-let antes = 0, acordado = false;
+let antes = 0, acordado = false, lentos = 0, vistos = 0, leve = false;
 function acordar() {
   if (acordado || parado.matches) return;
   acordado = true;
   requestAnimationFrame(t => { antes = t - 16; quadro(t); });
 }
 function quadro(t) {
-  andar(Math.min(.05, Math.max(.001, (t - antes) / 1000)));
+  const passou = t - antes;
+  andar(Math.min(.05, Math.max(.001, passou / 1000)));
+  // Quadros demorados demais: o fundo, que é a peça mais cara, para de andar.
+  if (!leve && ++vistos > 30) {
+    lentos += passou > 24 ? 1 : 0;
+    if (vistos === 90) {
+      if (lentos > 15) { leve = true; document.querySelector('.fundo').style.transform = ''; }
+      vistos = lentos = 0;
+    }
+  }
   antes = t;
   const quieto = molas.every(m => Math.abs(m.alvo - m.v) < .0006 && Math.abs(m.vel) < .003);
   if (quieto) for (const m of molas) { m.v = m.alvo; m.vel = 0; }
   const cx = cam.x.v, cy = cam.y.v, n = v => v.toFixed(3);
-  for (const { el, f, giro } of camadas)
-    el.style.transform = `translate3d(${n(-cx * f)}px,${n(-cy * f * .75)}px,0) rotate(${n(cx * giro)}deg) scale(${n(1 + cam.zoom.v * f * .02)})`;
+  for (const { el, f, giro } of camadas) {
+    if (leve && f < 0) continue;
+    el.style.transform = `translate3d(${n(-cx * f)}px,${n(-cy * f * .75)}px,0) rotate(${n(cx * giro)}deg) scale(${n(1 + cam.zoom.v * f * .013)})`;
+  }
   for (const { el, tam, amassa, giro, x, y } of botoes)
     el.style.transform = `translate(${n(x.v)}px,${n(y.v)}px) rotate(${n(giro.v)}deg) scale(${n(tam.v * (1 + amassa.v * .55))},${n(tam.v * (1 - amassa.v))})`;
   if (quieto || parado.matches) acordado = false;
   else requestAnimationFrame(quadro);
 }
-parado.addEventListener('change', () => {
+$('calma').addEventListener('click', () => {
+  parado.matches = !parado.matches;
+  try { localStorage.setItem('calmo', parado.matches ? '1' : '0'); } catch {}
+  aplicarCalma();
   for (const { el } of [...camadas, ...botoes]) el.style.transform = '';
+  $('ceu').replaceChildren();
 });
 // A câmera treme quando a logo bate no chão.
 setTimeout(() => { cam.y.vel -= 5; cam.zoom.vel -= .18; bWindows.amassa.vel += 2.5; bAndroid.amassa.vel += 2.5; acordar(); }, 420);
