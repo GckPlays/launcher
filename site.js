@@ -140,42 +140,34 @@ function tripulante(tempo, tamanho, altura) {
 })(true);
 
 // ---------- Cliques ----------
+// Os links dos botões apontam para releases/latest: o GitHub sempre entrega o arquivo da versão mais recente.
 // 'sim', 'nao' ou 'talvez' (sem resposta do GitHub: o link continua funcionando).
-let publicado = 'talvez';
-$('windows').addEventListener('click', e => {
-  bWindows.amassa.vel += 5;
-  cam.zoom.vel += .5;
-  acordar();
-  if (publicado === 'nao') { e.preventDefault(); mostrar('sem-versao'); return; }
-  mostrar('baixando');
-  for (let n = 0; n < 3; n++) setTimeout(tripulante, n * 180, 2400 + n * 200, 90 + n * 14, .14 + n * .26);
-});
-$('android').addEventListener('click', () => {
-  if ($('android').dataset.link) { bAndroid.amassa.vel += 5; location.href = $('android').dataset.link; return; }
-  bAndroid.giro.vel += 150; // balança a cabeça: ainda não
-  acordar();
-  mostrar('aguarde');
-});
+const publicado = { windows: 'talvez', android: 'talvez' };
+for (const [b, tela] of [[bWindows, 'baixando'], [bAndroid, 'baixando-android']])
+  b.el.addEventListener('click', e => {
+    acordar();
+    if (publicado[b.el.id] === 'nao') {
+      e.preventDefault();
+      b.giro.vel += 150; // balança a cabeça: ainda não
+      mostrar('sem-versao');
+      return;
+    }
+    b.amassa.vel += 5;
+    cam.zoom.vel += .5;
+    mostrar(tela);
+    for (let n = 0; n < 3; n++) setTimeout(tripulante, n * 180, 2400 + n * 200, 90 + n * 14, .14 + n * .26);
+  });
 document.querySelectorAll('.voltar').forEach(b => b.addEventListener('click', () => mostrar('inicio')));
 
-// A última Release diz a versão e quais arquivos existem. O Android só libera quando o APK estiver nela.
+// A última Release diz a versão e quais arquivos existem.
 fetch('https://api.github.com/repos/GckPlays/launcher/releases/latest').then(async r => {
   const versao = r.ok ? await r.json() : null;
   if (!versao && r.status !== 404) return;
-  const achar = nome => versao?.assets.find(a => a.name === nome);
-  const zip = achar('GCK-Launcher.zip');
-  publicado = zip ? 'sim' : 'nao';
-  $('versao').textContent = zip
-    ? `Versão ${versao.tag_name.replace(/^v/, '')} para Windows 10 e 11, ${Math.round(zip.size / 1e6)} MB`
-    : 'O download para Windows abre em breve';
-  if (achar('GCK-Launcher.apk')) {
-    const a = $('android');
-    a.dataset.link = 'https://github.com/GckPlays/launcher/releases/latest/download/GCK-Launcher.apk';
-    a.classList.remove('espera');
-    a.querySelector('span').remove();
-    a.querySelector('img').src = 'imagens/android.webp';
-    a.querySelector('img').alt = 'Baixar para Android';
-  }
+  const tem = nome => versao?.assets.some(a => a.name === nome);
+  publicado.windows = tem('GCK-Launcher.zip') ? 'sim' : 'nao';
+  publicado.android = tem('GCK-Launcher.apk') ? 'sim' : 'nao';
+  const onde = [publicado.windows === 'sim' && 'Windows', publicado.android === 'sim' && 'Android'].filter(Boolean).join(' e ');
+  $('versao').textContent = onde ? `Versão ${versao.tag_name.replace(/^v/, '')} para ${onde}` : 'O download abre em breve';
 }).catch(() => {});
 
 // ---------- Quadro a quadro ----------

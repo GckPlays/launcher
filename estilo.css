@@ -34,7 +34,6 @@ main{flex:1;width:100%;max-width:1500px;margin:auto;padding:24px max(4vw,16px);d
 .botao{position:absolute;left:12.7%;width:75.2%;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #windows{top:12%}
 #android{top:50.9%}
-.espera span{position:absolute;right:-6%;top:-10%;padding:.3em .7em;border-radius:8px;background:#ffd23f;color:#251b00;font-size:clamp(12px,1.8svh,16px);transform-origin:88% 0;transform:rotate(5deg);box-shadow:0 3px 0 #0005}
 .versao{margin-top:1.6svh;text-align:center;font-size:14px;text-shadow:0 1px 4px #0a2422;animation:sobe .7s .9s var(--mola) both}
 
 .tela{display:grid;gap:clamp(14px,2.6svh,26px);justify-items:start}
