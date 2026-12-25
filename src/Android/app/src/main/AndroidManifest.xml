@@ -25,10 +25,18 @@
             android:process=":ui"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"
             android:exported="true"
+            android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- O mod dentro do jogo pede para entrar em uma sala. Vindo de outro lugar, o launcher pergunta antes. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="gcklauncher" android:host="entrar" />
             </intent-filter>
         </activity>
         <!-- Só para enviar o registro de erros e entregar a atualização ao instalador do Android, quando a pessoa pede. -->

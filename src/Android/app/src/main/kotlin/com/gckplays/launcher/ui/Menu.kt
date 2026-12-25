@@ -86,6 +86,17 @@ fun Menu(look: Look, reduceMotion: Boolean, active: Boolean, onSound: (Sound) ->
             frame // lê o estado aqui para redesenhar sem recompor a tela
             with(scene) { draw(layout) }
         }
+        for (button in CornerButton.entries) {
+            val touch = remember { MutableInteractionSource() }
+            val pressed by touch.collectIsPressedAsState()
+            scene.cornerPressed[button.ordinal] = pressed
+            val area = layout.areaOf(button)
+            with(density) {
+                Box(Modifier.absoluteOffset(area.left.toDp(), area.top.toDp()).size(area.width.toDp(), area.height.toDp())
+                    .clickable(touch, null, enabled = active) { sound(Sound.Click); onChoose(button.screen) }
+                    .semantics { contentDescription = button.label; role = Role.Button })
+            }
+        }
         for (button in MenuButton.entries) {
             val touch = remember { MutableInteractionSource() }
             val pressed by touch.collectIsPressedAsState()
@@ -110,6 +121,13 @@ private enum class MenuButton(val screen: Screen, val label: String, val base: S
     Settings(Screen.Settings, "Ajustes", "btn_ajustes_base", "icon_gear", Offset(92f, 463f), Offset(13f, 16f), 2.2)
 }
 
+/** Botões presos à borda direita, por cima da janela do espaço. A posição é a da arte de 1920x1080, com a tela deitada. */
+private enum class CornerButton(val screen: Screen, val label: String, val art: String, val at: Offset, val size: Size, val phase: Double) {
+    Quick(Screen.Quick, "Partidas rápidas", "btn_quick", Offset(1320f, 30f), Size(579f, 165f), 3.1),
+    Ranking(Screen.Ranking, "Ranking", "icon_ranking", Offset(1426f, 869f), Size(256f, 210f), 0.7),
+    Achievements(Screen.Achievements, "Conquistas", "icon_medal", Offset(1697f, 802f), Size(212f, 272f), 1.9)
+}
+
 /** Onde cada peça fica, em pixels da tela. */
 private class MenuLayout(val screen: Size, safe: Rect) {
     val logo: Rect
@@ -118,6 +136,7 @@ private class MenuLayout(val screen: Size, safe: Rect) {
     val tabletScale: Float
     /** Largura da janela do espaço em medidas da arte. Ela sempre sai pela borda direita. */
     val spaceWidth: Float
+    private val corner: Map<CornerButton, Rect>
 
     init {
         if (screen.width > screen.height) {
@@ -129,6 +148,12 @@ private class MenuLayout(val screen: Size, safe: Rect) {
             panel = Rect(Offset(x(7f), y(348f)), Size(714f, 723f) * scale)
             tablet = Offset(x(732f), y(37f))
             tabletScale = scale
+            // Em telas quase quadradas o botão encolhe para não cobrir a logo.
+            val quick = min(scale, (safe.right - 21 * scale - x(790f)) / 579f)
+            corner = CornerButton.entries.associateWith { button ->
+                val size = button.size * (if (button == CornerButton.Quick) quick else scale)
+                Rect(Offset(safe.right - (1920f - button.at.x - button.size.width) * scale - size.width, y(button.at.y)), size)
+            }
         } else {
             val scale = min(screen.width / 1080f, screen.height / 1900f)
             val center = screen.width / 2
@@ -139,6 +164,16 @@ private class MenuLayout(val screen: Size, safe: Rect) {
             val top = logo.bottom - 20 * scale
             tabletScale = (panel.top + 70 * scale - top) / TABLET.height
             tablet = Offset(24 * scale, top)
+            // Em pé não há canto livre embaixo: os ícones ficam logo acima dos botões.
+            val edge = safe.right - 22 * scale
+            val base = panel.top - 6 * scale
+            val medal = CornerButton.Achievements.size * (scale * 0.85f)
+            val podium = CornerButton.Ranking.size * (scale * 0.85f)
+            corner = mapOf(
+                CornerButton.Quick to (CornerButton.Quick.size * (scale * 0.85f)).let { Rect(Offset(edge - it.width, top + 55 * tabletScale), it) },
+                CornerButton.Achievements to Rect(Offset(edge - medal.width, base - medal.height), medal),
+                CornerButton.Ranking to Rect(Offset(edge - medal.width - 20 * scale - podium.width, base - podium.height), podium)
+            )
         }
         spaceWidth = max(900f, (screen.width - tablet.x) / tabletScale - SPACE.x + 90)
     }
@@ -147,6 +182,8 @@ private class MenuLayout(val screen: Size, safe: Rect) {
         val scale = panel.width / 714f
         return Rect(panel.topLeft + button.at * scale, Size(538f, 211f) * scale)
     }
+
+    fun areaOf(button: CornerButton) = corner.getValue(button)
 
     companion object {
         val TABLET = Size(1188f, 997f)
@@ -183,6 +220,8 @@ private class Spark(var x: Double, var y: Double, var vx: Double, var vy: Double
 private class MenuScene(private val look: Look) {
     val pressed = BooleanArray(MenuButton.entries.size)
     private val heat = DoubleArray(MenuButton.entries.size)
+    val cornerPressed = BooleanArray(CornerButton.entries.size)
+    private val cornerHeat = DoubleArray(CornerButton.entries.size)
     private var gear = 0.0
     private var time = 0.0
     private var cameraX = 0.0
@@ -216,6 +255,7 @@ private class MenuScene(private val look: Look) {
         cameraY = (cos(time * 0.27) * 0.65 + sin(time * 0.17 + 0.6) * 0.4) * 0.8
         bump = max(0.0, bump - dt * 1.4)
         for (i in heat.indices) heat[i] += ((if (pressed[i]) 1 else 0) - heat[i]) * (1 - exp(-dt * 14))
+        for (i in cornerHeat.indices) cornerHeat[i] += ((if (cornerPressed[i]) 1 else 0) - cornerHeat[i]) * (1 - exp(-dt * 14))
         gear += (16 + 240 * heat[MenuButton.Settings.ordinal]) * dt
         val settle = 1 - exp(-dt * 0.7)
         for (c in crew) {
@@ -292,6 +332,7 @@ private class MenuScene(private val look: Look) {
             translate(layout.panel.left - cameraX.toFloat() * 16 * unit, layout.panel.top - cameraY.toFloat() * 12 * unit)
             scale(unit, unit, Offset.Zero)
         }) { drawPanel() }
+        for (button in CornerButton.entries) drawCorner(button, layout.areaOf(button), unit)
 
         val logo = look.art("logo_texto")
         val logoUnit = layout.logo.width / logo.width
@@ -376,6 +417,27 @@ private class MenuScene(private val look: Look) {
             val side = (s.size * (1 - s.age / s.life)).toFloat()
             val at = Offset(s.x.toFloat(), s.y.toFloat())
             withTransform({ rotate((s.spin * s.age).toFloat(), at) }) { drawRect(s.color, at - Offset(side / 2, side / 2), Size(side, side)) }
+        }
+    }
+
+    private fun DrawScope.drawCorner(button: CornerButton, area: Rect, unit: Float) {
+        val art = look.art(button.art)
+        val hot = cornerHeat[button.ordinal].toFloat()
+        val center = Offset(art.width / 2f, art.height / 2f)
+        val size = area.width / art.width
+        withTransform({
+            translate(area.left - cameraX.toFloat() * 16 * unit, area.top - cameraY.toFloat() * 12 * unit)
+            scale(size, size, Offset.Zero)
+            if (!still) when (button) {
+                CornerButton.Quick -> translate(0f, (sin(time * 1.3 + button.phase) * 2.6).toFloat())
+                CornerButton.Ranking -> translate(0f, -(3 + 15 * hot) * abs(sin(time * (if (hot > 0.5f) 7 else 2) + button.phase)).toFloat())
+                CornerButton.Achievements -> rotate((sin(time * 1.6) * 5 + sin(time * 11) * 11 * hot).toFloat(), center)
+            }
+            scale(1 - 0.06f * hot, 1 - 0.1f * hot, center)
+        }) {
+            if (button == CornerButton.Quick) shadow("shadow_button", 4.0, 7.0, 0.7f, Size(art.width + 120f, art.height + 120f))
+            drawImage(art)
+            if (hot > 0.01f) drawImage(art, colorFilter = ColorFilter.tint(Color.White), alpha = 0.18f * hot)
         }
     }
 

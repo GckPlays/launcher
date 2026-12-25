@@ -1,6 +1,7 @@
 package com.gckplays.launcher
 
 import android.app.Application
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -30,10 +31,24 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (savedInstanceState == null) openMatch(intent)
         setContent {
             BackHandler(model.state.screen != null) { model.state.close() }
             LauncherApp(model.state, model.look)
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openMatch(intent)
+    }
+
+    /** gcklauncher://entrar/<partida>?k=<chave>, aberto pelo mod dentro do jogo. */
+    private fun openMatch(intent: Intent) {
+        // Reabrir pela lista de recentes repete o último link.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        val link = intent.data?.takeIf { it.scheme == "gcklauncher" && it.host == "entrar" } ?: return
+        model.state.openMatch(link.lastPathSegment ?: return, link.getQueryParameter("k"))
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

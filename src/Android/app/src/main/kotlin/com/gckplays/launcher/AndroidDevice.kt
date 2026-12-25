@@ -74,6 +74,8 @@ class AndroidDevice(private val context: Context) : Device {
         .putExtra("calm", calm)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 
+    override fun launcherMod(): ByteArray? = try { context.assets.open("Mod/GckLauncher.Mod.dll").use { it.readBytes() } } catch (_: IOException) { null }
+
     override fun failedMods(since: Long) = GameReport(context).failedMods(since)
 
     override fun shareLog() {

@@ -226,6 +226,12 @@ fun SettingsScreen(state: LauncherState) = Scrolling {
         else Action("Ver na Play Store") { state.openUrl("https://play.google.com/store/apps/details?id=$AMONG_US") }
     }
     if (state.canPlay) Panel {
+        Title("GCK Launcher no Among Us")
+        Toggle("Ativar ao jogar com mods", settings.gameMod) { state.change(settings.copy(gameMod = it)); state.persist() }
+        Quiet("Põe o botão Gck Launcher nas configurações do jogo, com ranking, conquistas e partidas rápidas. O ranking mostra o seu nome do Among Us e o seu tempo de uso para todos. " +
+            "A mudança vale na próxima vez que você abrir o jogo pelo launcher.")
+    }
+    if (state.canPlay) Panel {
         Title("Mods (em teste)")
         Quiet("Se o jogo não abrir com mods, teste sem nenhum e envie o registro ao GCK. Ele traz o modelo do celular e o que o jogo registrou ao abrir.")
         Action("Testar sem mods", enabled = state.working == null) { state.playWithoutMods() }
@@ -238,5 +244,5 @@ fun SettingsScreen(state: LauncherState) = Scrolling {
 }
 
 @Composable
-private fun Scrolling(content: @Composable ColumnScope.() -> Unit) =
+fun Scrolling(content: @Composable ColumnScope.() -> Unit) =
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = 14.dp, bottom = 18.dp), Arrangement.spacedBy(14.dp), content = content)

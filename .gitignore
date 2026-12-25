@@ -14,3 +14,6 @@ musica/
 src/Desktop/GckLauncher.Desktop/Assets/Sounds/
 src/Desktop/GckLauncher.Desktop/Assets/Fonts/Amongus.ttf
 src/Desktop/GckLauncher.Desktop/Assets/Fonts/VCR_OSD_Mono.ttf
+src/Mod/GckLauncher.Mod.dll
+src/Mod/Interop/jogo/
+src/Mod/GckLauncher.Mod/Assets/pacote.bin

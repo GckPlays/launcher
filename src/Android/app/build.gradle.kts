@@ -54,6 +54,7 @@ kotlin { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }
 abstract class CopySharedAssets : DefaultTask() {
     @get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE) abstract val art: ConfigurableFileCollection
     @get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE) abstract val music: ConfigurableFileCollection
+    @get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE) abstract val mod: ConfigurableFileCollection
     @get:OutputDirectory abstract val output: DirectoryProperty
     @get:Inject abstract val files: FileSystemOperations
 
@@ -62,12 +63,15 @@ abstract class CopySharedAssets : DefaultTask() {
             into(output)
             from(art) { include("Menu/**", "Loading/**", "Fonts/*.ttf", "Sounds/*.wav") }
             from(music) { include("menu.mp3"); into("Music") }
+            from(mod) { into("Mod") }
         }
     }
 }
 val sharedAssets = tasks.register<CopySharedAssets>("copySharedAssets") {
     art.from(fileTree("../../Desktop/GckLauncher.Desktop/Assets"))
     music.from(fileTree("../../../musica"))
+    // Criado por scripts/gerar-mod.sh. Sem ele o app funciona, mas não põe o botão do launcher no jogo.
+    mod.from(fileTree("../../Mod") { include("GckLauncher.Mod.dll") })
 }
 androidComponents.onVariants { it.sources.assets?.addGeneratedSourceDirectory(sharedAssets, CopySharedAssets::output) }
 

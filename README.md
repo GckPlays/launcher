@@ -2,13 +2,14 @@
 
 Código do app de Android do [GCK Launcher](https://gckplays.github.io/launcher/), o launcher de mods de Among Us do canal GCK Plays. Está sob a [GPL-3.0](LICENSE), porque o app inclui uma versão modificada do [Fusion Core](https://github.com/All-Of-Us-Mods/FusionCore), que usa essa licença.
 
-O app ainda está em teste e não foi liberado para download.
+O app pronto fica na [última versão publicada](https://github.com/GckPlays/launcher/releases/latest), no arquivo `GCK-Launcher.apk`. Este ramo tem o código da versão escrita em `versao.txt`.
 
 | Pasta | Conteúdo |
 |---|---|
 | `src/Android` | O app, em Kotlin e Jetpack Compose |
 | `carregador` | A versão modificada do Fusion Core, que abre o jogo com os mods |
 | `src/Desktop/GckLauncher.Desktop/Assets` | A arte usada na compilação. O caminho é o mesmo do projeto original |
+| `src/Mod` | O mod do launcher, que vai dentro do app. `bash scripts/gerar-mod.sh` o compila e precisa do .NET SDK 10 |
 | `versao.txt` | A versão do app |
 
 O launcher de Windows e o servidor de códigos são programas separados e não fazem parte deste código.
@@ -18,6 +19,7 @@ O launcher de Windows e o servidor de códigos são programas separados e não f
 Você precisa do JDK 17 ou mais novo e do Android SDK 36, com o NDK 27.0.12077973 e o CMake 3.22.1.
 
 ```
+bash scripts/gerar-mod.sh
 cd src/Android
 ./gradlew :core:test :app:testDebugUnitTest
 ./gradlew :app:assembleDebug

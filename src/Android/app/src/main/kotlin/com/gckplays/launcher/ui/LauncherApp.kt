@@ -114,7 +114,8 @@ private fun Window(screen: Screen, state: LauncherState) {
             .pointerInput(Unit) { detectTapGestures { } }.padding(start = 18.dp, end = 18.dp, top = 16.dp)
     ) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            Title(when (screen) { Screen.Code -> "Gck Code"; Screen.Mods -> "Mods"; Screen.Settings -> "Ajustes" }, 38.sp)
+            Title(when (screen) { Screen.Code -> "Gck Code"; Screen.Mods -> "Mods"; Screen.Settings -> "Ajustes"
+                Screen.Quick -> "Partidas rápidas"; Screen.Ranking -> "Ranking"; Screen.Achievements -> "Conquistas" }, 38.sp)
             Box(
                 Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(Palette.raised)
                     .clickable(role = Role.Button, onClick = state::close).semantics { contentDescription = "Fechar" },
@@ -130,6 +131,9 @@ private fun Window(screen: Screen, state: LauncherState) {
             Screen.Code -> CodeScreen(state)
             Screen.Mods -> ModsScreen(state)
             Screen.Settings -> SettingsScreen(state)
+            Screen.Quick -> MatchesScreen(state)
+            Screen.Ranking -> RankingScreen(state)
+            Screen.Achievements -> AchievementsScreen(state)
         }
     }
 }

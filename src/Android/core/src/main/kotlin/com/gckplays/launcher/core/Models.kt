@@ -48,7 +48,7 @@ data class SavedPack(val id: String, val isModpack: Boolean, val manifest: Manif
 @Serializable
 data class Settings(
     val installationId: String, val sounds: Boolean = true, val music: Boolean = true, val musicVolume: Float = 0.8f,
-    val reduceMotion: Boolean = false
+    val reduceMotion: Boolean = false, val gameMod: Boolean = true
 )
 
 /** Erro esperado, com mensagem pronta para mostrar. */

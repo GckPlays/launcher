@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- O BepInEx do PC roda em .NET 6. O carregador do Android usa um mais novo e abre a mesma DLL. -->
+    <TargetFramework>net6.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DebugType>none</DebugType>
+    <CheckEolTargetFramework>false</CheckEolTargetFramework>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <Version>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../../../versao.txt').Trim())</Version>
+    <!-- Steam ou Android: só muda contra qual jogo o código é conferido. A DLL entregue é a da Steam. -->
+    <GamePlatform Condition="'$(GamePlatform)' == ''">Steam</GamePlatform>
+    <Interop Condition="'$(Interop)' == ''">$(MSBuildThisFileDirectory)../Interop/jogo</Interop>
+    <DefineConstants Condition="'$(GamePlatform)' == 'Android'">$(DefineConstants);CONFERE_ANDROID</DefineConstants>
+    <NoWarn>$(NoWarn);NU1603</NoWarn>
+    <Pacote>Assets\pacote.bin</Pacote>
+    <!-- Sem as fontes restritas (fora do GitHub) o mod compila com a Rubik. -->
+    <Pacote Condition="!Exists('$(Pacote)')">Assets\pacote-livre.bin</Pacote>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BepInEx.Unity.IL2CPP" Version="6.0.0-be.785" />
+    <EmbeddedResource Include="$(Pacote)" LogicalName="pacote.bin" />
+    <!-- Criadas por scripts/gerar-mod.sh. -->
+    <Reference Include="$(Interop)/$(GamePlatform)/*.dll" Private="false" />
+  </ItemGroup>
+
+</Project>

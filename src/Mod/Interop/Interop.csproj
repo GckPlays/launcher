@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Gera, a partir das DLLs de referência do jogo, as mesmas DLLs que o BepInEx cria no PC de cada jogador. Só serve para compilar o mod. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Versão que acompanha o BepInEx be.785. -->
+    <PackageReference Include="Il2CppInterop.Generator" Version="1.5.3" />
+    <PackageReference Include="Il2CppInterop.Common" Version="1.5.3" />
+  </ItemGroup>
+</Project>

@@ -17,6 +17,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.gckplays.launcher.core.BlobStore
 import com.gckplays.launcher.core.Library
 import com.gckplays.launcher.core.Updater
+import com.gckplays.launcher.ui.Device
 import com.gckplays.launcher.ui.LauncherApp
 import com.gckplays.launcher.ui.LauncherState
 import com.gckplays.launcher.ui.ModToPlay
@@ -160,5 +161,89 @@ class MainActivityTest {
                 for (name in listOf("bg", "tablet", "panel", "logo_texto", "space", "icon_face")) model.look.art(name)
             }
         }
+    }
+
+    /** Servidor com respostas gravadas do servidor de verdade. O pedido de um caminho desconhecido recebe 404. */
+    private fun serve(files: Map<String, ByteArray>): ServerSocket {
+        val server = ServerSocket(0, 5, InetAddress.getByName("127.0.0.1"))
+        thread(isDaemon = true) {
+            while (true) {
+                val client = try { server.accept() } catch (_: IOException) { return@thread }
+                client.use {
+                    val lines = it.getInputStream().bufferedReader().run { generateSequence { readLine() }.takeWhile(String::isNotEmpty).toList() }
+                    val body = files[lines.first().split(' ')[1]]
+                    val head = "HTTP/1.1 ${if (body == null) "404 Nada" else "200 OK"}\r\nContent-Length: ${body?.size ?: 0}\r\nConnection: close\r\n\r\n"
+                    it.getOutputStream().write(head.toByteArray() + (body ?: ByteArray(0)))
+                }
+            }
+        }
+        return server
+    }
+
+    @Test fun rankingConquistasEPartidas() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        fun real(name: String) = File("../core/src/test/resources/$name-do-servidor.json").readText()
+        val dll = "um mod".toByteArray()
+        val sha = MessageDigest.getInstance("SHA-256").digest(dll).joinToString("") { "%02x".format(it) }
+        lateinit var files: Map<String, ByteArray>
+        val server = serve(object : AbstractMap<String, ByteArray>() {
+            override val entries get() = files.entries
+        })
+        val address = "http://127.0.0.1:${server.localPort}"
+        val matches = real("partidas").replace(Regex("76ca0d4e[0-9a-f]{56}"), sha).replace(Regex("https://github.com/[^\"]*Reactor.dll"), "$address/Reactor.dll")
+        val open = Regex("""\{"id":"([0-9a-f]+)","title":"Sala da Luana.*\}""").find(matches)!!
+        val id = open.groupValues[1]
+        files = mapOf("/v1/matches" to matches.toByteArray(), "/v1/matches/$id" to open.value.toByteArray(), "/Reactor.dll" to dll,
+            "/v1/ranking?period=day" to real("ranking").toByteArray(), "/v1/achievements" to real("conquistas").toByteArray(), "/v1/beat" to "{}".toByteArray())
+        val real = AndroidDevice(app)
+        var played: List<ModToPlay>? = null
+        val device = object : Device by real {
+            override val canPlay = true
+            override fun versionOf(packageName: String) = "2026.9.29"
+            override fun launcherMod() = byteArrayOf(1, 2)
+            override fun playWithMods(mods: List<ModToPlay>, calm: Boolean) { played = mods }
+        }
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                lateinit var state: LauncherState
+                scenario.onActivity {
+                    state = LauncherState(app.filesDir, address, "", device, it.lifecycleScope)
+                    it.setContent { LauncherApp(state, loadLook(app.assets)) }
+                }
+                fun shoot(name: String) {
+                    waitFor { true }
+                    System.getProperty("gck.shots")?.let { folder -> scenario.onActivity { shot(it, "$folder/$name-${Build.VERSION.SDK_INT}.png") } }
+                }
+                shoot("menu")
+                state.open(Screen.Ranking); waitFor { state.ranking.value != null }; shoot("ranking")
+                state.open(Screen.Achievements); waitFor { state.achievements.value != null }; shoot("conquistas")
+                state.open(Screen.Quick); waitFor { state.matches.value != null }; shoot("partidas")
+
+                // Um link qualquer só mostra a pergunta; o do próprio jogo entra direto.
+                state.openMatch(id, "chave errada")
+                waitFor { state.asking != null }
+                shoot("pergunta")
+                assertNull(played)
+                state.join(id)
+                waitFor { played != null }
+                assertEquals(listOf("Reactor.dll", "GckLauncher.zip"), played!!.map { it.name })
+                val zip = ZipInputStream(played!![1].file.inputStream())
+                zip.nextEntry; zip.nextEntry
+                val info = zip.readBytes().decodeToString()
+                assertTrue(info, "\"join\":{\"code\":\"ABCDEF\"" in info)
+                assertTrue(info, sha in info)
+                waitFor { state.working == null }
+
+                played = null
+                state.openMatch(id, Regex("\"key\":\"([^\"]+)").find(info)!!.groupValues[1])
+                waitFor { played != null && state.working == null }
+                assertEquals("Partida rápida", state.saved.single().manifest.name)
+
+                state.change(state.settings.copy(gameMod = false))
+                state.playWithMods(state.saved.single())
+                waitFor { state.working == null && played!!.size == 1 }
+                state.open(Screen.Settings); shoot("ajustes")
+            }
+        } finally { server.close() }
     }
 }

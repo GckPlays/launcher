@@ -190,4 +190,52 @@ class CoreTests {
         assertEquals("1", mod.latest.version)
         assertTrue(json.parseToJsonElement(published).jsonObject.containsKey("manifest"))
     }
+
+    // ---- Ranking, conquistas e partidas. Os arquivos são respostas do servidor de verdade.
+
+    private fun real(name: String) = javaClass.getResource("/$name-do-servidor.json")!!.readText()
+
+    @Test fun lePartidasRankingEConquistas() = runBlocking {
+        serve("/v1/matches", 200, real("partidas").toByteArray())
+        serve("/v1/ranking", 200, real("ranking").toByteArray())
+        serve("/v1/achievements", 200, real("conquistas").toByteArray())
+        val matches = api.matches()
+        assertEquals(5, matches.size)
+        val ready = matches.first { it.code == "ABCDEF" }
+        assertNull(ready.blocker())
+        assertEquals(listOf("Reactor"), ready.manifest().mods.map { it.name })
+        assertTrue(matches.first { it.code == "ZXCVBN" }.blocker()!!.contains("galeria"))
+        assertTrue(matches.first { it.code == "PCPCPC" }.blocker()!!.contains("Android"))
+        assertTrue(matches.first { it.code == "LOTADA" }.blocker()!!.contains("cheia"))
+        val ranking = api.ranking("day")
+        assertEquals(10, ranking.entries.size)
+        assertTrue(ranking.entries.zipWithNext().all { (a, b) -> a.seconds >= b.seconds })
+        assertTrue(api.achievements().single().unlockedAt!!.startsWith("20"))
+        assertTrue(fails { api.match("../mods") }.contains("não existe"))
+    }
+
+    @Test fun reaproveitaOPacoteComOsMesmosMods() {
+        val mod = item("a", byteArrayOf(1))
+        fun match(vararg mods: MatchMod) = SharedMatch("m", "Sala", "ABCDEF", "Europe", 1, 10, mods = mods.toList())
+        fun saved(vararg items: ManifestItem) = listOf(SavedPack("p", true, manifest(*items), 0))
+        val room = match(MatchMod("a", "1", true, item = mod), MatchMod("host", "1", false))
+        assertEquals("p", room.findPack(saved(mod))?.id)
+        assertEquals("p", room.findPack(saved(mod, item("h", byteArrayOf(3)).copy(scope = NetworkScope.HostOnly)))?.id)
+        assertNull(room.findPack(saved(mod, item("b", byteArrayOf(2)))))
+        assertNull(match(MatchMod("b", "1", true, item = item("b", byteArrayOf(2)))).findPack(saved(mod)))
+    }
+
+    @Test fun senhaDoJogadorEAMesmaDoWindows() =
+        // Community.PlayerToken("abc") no GckLauncher.Core.
+        assertEquals("239fc6225901aaca0cd1e0e871d66f3deffa156d543cb7f09e0411869af78501", playerToken("abc"))
+
+    @Test fun modDoLauncherVaiEmUmZip() {
+        val match = SharedMatch("m", "Sala \"x\"", "ABCDEF", "Europe", 1, 10)
+        val zip = java.util.zip.ZipInputStream(GameMod.pack(byteArrayOf(7), "https://x/", "senha", listOf(item("a", byteArrayOf(1))), match, "chave").inputStream())
+        assertEquals("BepInEx/plugins/GckLauncher.Mod.dll", zip.nextEntry!!.name)
+        assertEquals(listOf<Byte>(7), zip.readBytes().toList())
+        assertEquals("BepInEx/plugins/gck-launcher.json", zip.nextEntry!!.name)
+        assertEquals("""{"server":"https://x","player":"senha","mods":[{"name":"a","version":"1.0","sha256":"${sha256(byteArrayOf(1))}","scope":"Unknown"}],""" +
+            """"join":{"code":"ABCDEF","region":"Europe"},"key":"chave"}""", zip.readBytes().decodeToString())
+    }
 }

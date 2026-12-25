@@ -6,43 +6,54 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.gckplays.launcher.core.Achievement
 import com.gckplays.launcher.core.Api
 import com.gckplays.launcher.core.BlobStore
+import com.gckplays.launcher.core.GameMod
 import com.gckplays.launcher.core.LauncherException
 import com.gckplays.launcher.core.LauncherUpdate
 import com.gckplays.launcher.core.Library
 import com.gckplays.launcher.core.Manifest
+import com.gckplays.launcher.core.ManifestItem
 import com.gckplays.launcher.core.ModEntry
 import com.gckplays.launcher.core.PlatformSupport
+import com.gckplays.launcher.core.Ranking
 import com.gckplays.launcher.core.SavedPack
 import com.gckplays.launcher.core.Settings
+import com.gckplays.launcher.core.SharedMatch
 import com.gckplays.launcher.core.Updater
 import com.gckplays.launcher.core.manifestFor
+import com.gckplays.launcher.core.playerToken
+import com.gckplays.launcher.core.sha256
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
+import java.util.UUID
 
-enum class Screen { Code, Mods, Settings }
+enum class Screen { Code, Mods, Settings, Quick, Ranking, Achievements }
 
 data class Notice(val text: String, val isError: Boolean)
 
 /** Estado e ações do app inteiro. Sobrevive à rotação da tela. */
-class LauncherState(root: File, server: String, updates: String, private val device: Device, private val scope: CoroutineScope) {
+class LauncherState(private val root: File, private val server: String, updates: String, private val device: Device, private val scope: CoroutineScope) {
     private val blobs = BlobStore(File(root, "mods"))
     private val covers = BlobStore(File(root, "capas"))
     private val library = Library(root, blobs)
-    private val api = Api(server, covers)
+    private val player = playerToken(library.loadSettings().installationId)
+    private val api = Api(server, covers, player)
     private val updater = Updater(updates, device.appVersion, File(root, "atualizacao"))
     private var nextUpdateCheck = 0L
     private var job: Job? = null
     private var visible = false
+    private var beating: Job? = null
 
     var settings by mutableStateOf(library.loadSettings()); private set
     var screen by mutableStateOf<Screen?>(null); private set
@@ -57,6 +68,13 @@ class LauncherState(root: File, server: String, updates: String, private val dev
     var loadingGallery by mutableStateOf(false); private set
     /** Muda quando chega uma capa, para os cartões tentarem de novo. */
     var coversLoaded by mutableIntStateOf(0); private set
+
+    var period by mutableStateOf("day"); private set
+    var ranking by mutableStateOf(Online<Ranking>()); private set
+    var achievements by mutableStateOf(Online<List<Achievement>>()); private set
+    var matches by mutableStateOf(Online<List<SharedMatch>>()); private set
+    /** Sala escolhida, esperando a confirmação. */
+    var asking by mutableStateOf<SharedMatch?>(null); private set
 
     var working by mutableStateOf<String?>(null); private set
     var progress by mutableFloatStateOf(0f); private set
@@ -78,7 +96,13 @@ class LauncherState(root: File, server: String, updates: String, private val dev
     fun open(target: Screen) {
         play(Sound.Open)
         screen = target
-        if (target == Screen.Mods && gallery == null) loadGallery()
+        when (target) {
+            Screen.Mods -> if (gallery == null) loadGallery()
+            Screen.Quick -> { asking = null; loadMatches() }
+            Screen.Ranking -> loadRanking(period)
+            Screen.Achievements -> loadAchievements()
+            else -> {}
+        }
         updateMusic()
     }
 
@@ -99,7 +123,16 @@ class LauncherState(root: File, server: String, updates: String, private val dev
             else show("O jogo não conseguiu carregar: ${failed.joinToString()}. Vá em Ajustes e toque em Enviar registro.", true)
         }
         updateMusic()
-        if (value) checkUpdate()
+        beating?.cancel()
+        if (!value) return
+        checkUpdate()
+        // Com o jogo aberto quem marca o tempo é o mod.
+        beating = scope.launch {
+            while (true) {
+                try { api.beat() } catch (_: LauncherException) {} // sem internet, este pedaço não conta
+                delay(120_000)
+            }
+        }
     }
 
     /** Procura ao abrir e ao voltar para o app, no máximo a cada 30 minutos. Sem internet, o launcher segue funcionando. */
@@ -187,19 +220,91 @@ class LauncherState(root: File, server: String, updates: String, private val dev
         if (device.versionOf(AMONG_US) == null) throw LauncherException("Instale o Among Us da Play Store antes.")
         if (library.damaged(pack).isNotEmpty()) throw LauncherException("Há arquivos faltando ou alterados. Toque em Conferir antes.")
         val mods = pack.manifest.mods.map { ModToPlay(blobs.fileOf(it.file.sha256), Library.exportName(it.file), it.file.sha256) }
-        start(mods)
+        start(mods, pack.manifest.mods)
     }
 
     /** Primeiro teste em um celular novo: mostra se o problema é do carregador ou de um mod. */
     fun playWithoutMods() = run("Abrindo o jogo") {
         if (device.versionOf(AMONG_US) == null) throw LauncherException("Instale o Among Us da Play Store antes.")
-        start(emptyList())
+        start(emptyList(), null)
     }
 
-    private fun start(mods: List<ModToPlay>) {
+    /** Sem used, o jogo abre sem nem o mod do launcher. */
+    private suspend fun start(mods: List<ModToPlay>, used: List<ManifestItem>?, join: SharedMatch? = null) {
+        val own = if (settings.gameMod && used != null) withContext(Dispatchers.IO) { launcherMod(used, join) } else null
         play(Sound.Launch)
         try { launchMark.writeText("") } catch (_: IOException) {} // só o aviso na volta depende disso
-        device.playWithMods(mods, settings.reduceMotion)
+        device.playWithMods(mods + listOfNotNull(own), settings.reduceMotion)
+    }
+
+    private fun launcherMod(used: List<ManifestItem>, join: SharedMatch?): ModToPlay? {
+        val dll = device.launcherMod() ?: return null
+        val key = UUID.randomUUID().toString()
+        val file = File(root, GameMod.FILE)
+        val body = GameMod.pack(dll, server, player, used, join, key)
+        try {
+            linkKey.writeText(key)
+            file.writeBytes(body)
+        } catch (e: IOException) { throw LauncherException("Não consegui preparar o mod do launcher. Confira o espaço livre.", e) }
+        return ModToPlay(file, GameMod.FILE, sha256(body))
+    }
+
+    /** Muda a cada abertura do jogo e só o mod conhece. Fica no disco porque o Android costuma fechar o app durante o jogo. */
+    private val linkKey = File(root, "chave-do-jogo")
+
+    // ---- Ranking, conquistas e partidas
+
+    fun loadRanking(period: String) {
+        this.period = period
+        ranking = Online()
+        load({ api.ranking(period) }) { if (this.period == period) ranking = it }
+    }
+
+    fun loadAchievements() {
+        achievements = Online()
+        load(api::achievements) { achievements = it }
+    }
+
+    fun loadMatches() {
+        matches = Online()
+        load(api::matches) { matches = it }
+    }
+
+    private fun <T> load(ask: suspend () -> T, keep: (Online<T>) -> Unit) {
+        scope.launch { keep(try { Online(ask()) } catch (e: LauncherException) { Online(error = e.message) }) }
+    }
+
+    fun ask(match: SharedMatch?) { asking = match }
+
+    /** Pedido que chegou por um link. Com a chave certa, a pessoa já confirmou dentro do jogo. */
+    fun openMatch(id: String, key: String?) {
+        if (update != null) return
+        val fromGame = key != null && linkKey.exists() && linkKey.readText() == key
+        if (fromGame) join(id)
+        else run("Procurando a sala") {
+            val match = api.match(id)
+            open(Screen.Quick)
+            asking = match
+        }
+    }
+
+    /** Baixa o que falta e abre o jogo já na sala. */
+    fun join(id: String) = run("Procurando a sala") {
+        if (!device.canPlay) throw LauncherException("Este aparelho não abre os mods: é preciso um celular de 64 bits.")
+        if (device.versionOf(AMONG_US) == null) throw LauncherException("Instale o Among Us da Play Store antes.")
+        // De novo no servidor: a sala pode ter fechado, enchido ou trocado de mods.
+        val match = api.match(id)
+        match.blocker()?.let { throw LauncherException(it) }
+        val ready = match.findPack(saved)?.takeIf { library.damaged(it).isEmpty() }
+        val used = when {
+            match.required.isEmpty() -> emptyList()
+            ready != null -> ready.manifest.mods
+            else -> match.manifest().also { store(it, true) }.mods
+        }
+        asking = null
+        notice = null
+        start(used.map { ModToPlay(blobs.fileOf(it.file.sha256), Library.exportName(it.file), it.file.sha256) }, used, match)
+        if (!settings.gameMod) show("O mod do launcher está desligado nos Ajustes. Entre pelo código ${match.code} (${match.region}).", false)
     }
 
     fun shareLog() = run("Juntando o registro") {

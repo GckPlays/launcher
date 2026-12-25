@@ -13,7 +13,7 @@ import kotlinx.serialization.json.put
 import java.io.IOException
 
 /** Rotas públicas do servidor (docs/servidor.md). O celular não tem o painel do criador nem o login dele. */
-class Api(server: String, private val covers: BlobStore) {
+class Api(server: String, private val covers: BlobStore, private val player: String = "") {
     private val base = server.trimEnd('/')
 
     suspend fun mods(): List<ModEntry> = parse { json.decodeFromString(ListSerializer(ModEntry.serializer()), send("GET", "/v1/mods")) }
@@ -30,6 +30,19 @@ class Api(server: String, private val covers: BlobStore) {
     /** Conta uma utilização por aparelho. */
     suspend fun redeem(code: String, installationId: String) = code("redeem", code, installationId)
 
+    /** Sinal de uso do ranking. O tempo quem conta é o servidor. */
+    suspend fun beat() { send("POST", "/v1/beat", "{}", true) }
+
+    suspend fun ranking(period: String): Ranking = parse { json.decodeFromString(Ranking.serializer(), send("GET", "/v1/ranking?period=$period", null, true)) }
+    suspend fun achievements(): List<Achievement> = parse { json.decodeFromString(ListSerializer(Achievement.serializer()), send("GET", "/v1/achievements", null, true)) }
+    suspend fun matches(): List<SharedMatch> = parse { json.decodeFromString(ListSerializer(SharedMatch.serializer()), send("GET", "/v1/matches")) }
+
+    /** Falha com aviso se a sala já saiu da lista. */
+    suspend fun match(id: String): SharedMatch {
+        if (id.isEmpty() || id.length > 64 || id.any { !it.isLetterOrDigit() && it != '-' }) throw LauncherException("Essa partida não existe.")
+        return parse { json.decodeFromString(SharedMatch.serializer(), send("GET", "/v1/matches/$id")) }
+    }
+
     private suspend fun code(action: String, input: String, installationId: String): Manifest {
         val code = CodeFormat.normalize(input) ?: throw LauncherException("Código inválido. O formato é GCK-XXXX-XXX.")
         val body = buildJsonObject { put("code", code); put("installationId", installationId) }.toString()
@@ -45,12 +58,13 @@ class Api(server: String, private val covers: BlobStore) {
         }
     }
 
-    private suspend fun send(method: String, path: String, body: String? = null): String = withContext(Dispatchers.IO) {
+    private suspend fun send(method: String, path: String, body: String? = null, asPlayer: Boolean = false): String = withContext(Dispatchers.IO) {
         try {
             val connection = open(base + path)
             try {
                 connection.requestMethod = method
                 connection.setRequestProperty("Accept", "application/json")
+                if (asPlayer) connection.setRequestProperty("Authorization", "Bearer $player")
                 if (body != null) {
                     connection.doOutput = true
                     connection.setRequestProperty("Content-Type", "application/json")

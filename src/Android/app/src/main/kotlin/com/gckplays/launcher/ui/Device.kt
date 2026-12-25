@@ -21,6 +21,8 @@ interface Device {
     val canPlay: Boolean
     /** Abre o Among Us pelo carregador. A lista vazia abre sem nenhum mod. Com calm, a tela de carregamento fica parada. */
     fun playWithMods(mods: List<ModToPlay>, calm: Boolean)
+    /** DLL do mod do launcher, ou nulo se o app foi compilado sem ela (scripts/gerar-mod.sh). */
+    fun launcherMod(): ByteArray?
     /** Mods que o jogo tentou carregar e não conseguiu, desde o instante dado (em ms). */
     fun failedMods(since: Long): List<String>
     /** Junta os registros da última abertura do jogo e mostra as opções de envio do Android. */
