@@ -34,6 +34,10 @@ Para conferir se o arquivo é o original, abra o PowerShell na pasta do download
 Get-FileHash .\GCK-Launcher.zip
 ```
 
+## Código
+
+O código do app de Android está no ramo [`android`](https://github.com/GckPlays/launcher/tree/android), sob a GPL-3.0. O app ainda está em teste e não foi liberado para download.
+
 ## Aviso legal
 
 O GCK Launcher é gratuito e feito por fã. Ele não inclui o Among Us.

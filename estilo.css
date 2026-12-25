@@ -60,6 +60,7 @@ h2{font:400 clamp(40px,min(5.2vw,9.4svh),92px)/1 var(--titulo);text-wrap:balance
 footer{padding:0 max(4vw,16px) max(14px,env(safe-area-inset-bottom,0px));text-align:center;font-size:12px;line-height:1.4;color:#d7ebe6}
 #calma{padding:6px 8px;margin:-6px 0;border:0;border-radius:8px;background:none;text-decoration:underline;color:inherit;font:12px var(--corpo);cursor:pointer}
 #calma:hover{background:#fff2}
+footer a{color:inherit}
 footer p{max-width:130ch;margin:auto}
 
 /* A logo cai, amassa no chão, estica e assenta. */
