@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Adapta o jogo antes de ele abrir. As dependências vêm do BepInEx que o app já leva: -p:Core=<pasta BepInEx/core>. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DebugType>none</DebugType>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="ajuste/**" />
+    <Reference Include="$(Core)/AsmResolver*.dll;$(Core)/AssetRipper.Primitives.dll;$(Core)/Cpp2IL.Core.dll;$(Core)/LibCpp2IL.dll;$(Core)/StableNameDotNet.dll;$(Core)/Il2CppInterop.Common.dll;$(Core)/Il2CppInterop.Generator.dll;$(Core)/Microsoft.Extensions.Logging.Abstractions.dll" Private="false" />
+  </ItemGroup>
+</Project>

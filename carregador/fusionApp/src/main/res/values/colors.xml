@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="staticSplashScreenBackgroundColor">#231F20</color>
+  <!-- The green palette of GCK Launcher (Palette in Components.kt, Theme.xaml). -->
+  <color name="gck_space">#FF000012</color>
+  <color name="gck_bg">#FF091512</color>
+  <color name="gck_surface">#FF12251F</color>
+  <color name="gck_raised">#FF1C3A30</color>
+  <color name="gck_line">#FF2B5445</color>
+  <color name="gck_text">#FFEFFBF6</color>
+  <color name="gck_muted">#FF9FC4B5</color>
+  <color name="gck_highlight">#FF4BE0A8</color>
+</resources>

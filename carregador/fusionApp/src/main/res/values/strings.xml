@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">GCK Loader</string>
+    <string name="selector_title">Escolha o jogo</string>
+    <string name="selector_subtitle">Jogos compatíveis instalados neste aparelho.</string>
+    <string name="selector_action_settings">Ajustes do jogo</string>
+    <string name="settings_libunity_title">Baixar a libunity completa</string>
+    <string name="settings_libunity_desc">Deixe ligado. Os mods precisam dela para funcionar.</string>
+    <string name="settings_il2cpp2mono_title" translatable="false">Usar Il2Cpp2Mono (experimental)</string>
+    <string name="settings_il2cpp2mono_desc" translatable="false">Troca o motor do jogo pelo Mono. Desliga o BepInEx, então os mods não carregam.</string>
+    <string name="selector_empty_not_installed">Nenhum jogo compatível instalado.</string>
+    <string name="selector_storage_permission_prompt">O launcher prepara os mods em uma pasta do aparelho. Na próxima tela, ligue \"Permitir acesso a todos os arquivos\" e volte para cá.</string>
+    <string name="selector_storage_permission_required">Sem o acesso a todos os arquivos, os mods não abrem.</string>
+    <string name="selector_storage_permission_open_failed">Não consegui abrir a tela de permissões.</string>
+    <string name="bootstrap_title">Abrindo o jogo</string>
+    <string name="bootstrap_status_preparing">Preparando</string>
+    <string name="bootstrap_status_copy_assets">Copiando os dados do jogo (só na primeira vez)</string>
+    <string name="bootstrap_status_detecting_version">Vendo a versão do Unity</string>
+    <string name="bootstrap_status_extracting_runtime">Preparando o carregador de mods</string>
+    <string name="bootstrap_status_installing_hooks">Quase lá</string>
+    <string name="bootstrap_status_launching">Abrindo o jogo</string>
+    <string name="bootstrap_status_error">O jogo não abriu</string>
+    <string name="bootstrap_download_progress">%1$s de %2$s</string>
+    <string name="game_icon">Ícone do jogo</string>
+    <string name="low_level">Avançado</string>
+    <string name="selector_action_folder">Abrir a pasta dos mods</string>
+    <string name="loading">Procurando os jogos</string>
+    <string name="settings_activity_override">Tela inicial do jogo</string>
+    <string name="settings_activity_override_desc">Escolhe qual tela do jogo abrir primeiro. O normal é Automático.</string>
+    <string name="game_settings_title">Ajustes do jogo</string>
+    <string name="settings_no_target">Nenhum jogo escolhido</string>
+    <string name="settings_cannot_read_activities">Não consegui ler as telas do jogo.</string>
+    <string name="settings_version_format">Versão %1$s (%2$d)</string>
+    <string name="settings_package_not_found">Jogo não encontrado: %1$s</string>
+    <string name="selector_no_file_manager">Nenhum app deste aparelho consegue abrir a pasta</string>
+    <string name="selector_folder_create_failed">Não consegui criar a pasta: %1$s</string>
+    <string name="settings_automatic">Automático</string>
+    <string name="bootstrap_status_extracting_mono_dlls">Extracting Mono managed DLLs…</string>
+    <string name="bootstrap_request_dlls">Please provide the mono dlls</string>
+    <string name="boostrap_file_request_il2cpp_map">Please Provide the deobfuscation map for the il2cpp API</string>
+    <string name="selector_metadata_title">Decrypted metadata required</string>
+    <string name="selector_metadata_message">This game\'s global-metadata.dat is encrypted and it can\'t be decrypted automatically.\n\nSelect a decrypted global-metadata.dat for this game version.</string>
+    <string name="selector_metadata_select">Select file</string>
+    <string name="selector_metadata_invalid">This is not a valid metadata file.</string>
+    <string name="bootstrap_status_downloading_part">Baixando arquivos do Unity, %1$d de 2 (só na primeira vez)</string>
+    <string name="play_receiving">Preparando os mods</string>
+    <string name="play_failed">Não consegui preparar os mods. Toque em Conferir e tente de novo.</string>
+    <string name="prepare_status">Adaptando o jogo aos mods, etapa %1$d de 2 (só na primeira vez)</string>
+    <string name="prepare_details">Leva alguns minutos. Deixe esta tela aberta.</string>
+    <string name="prepare_failed_download">Não consegui baixar as bibliotecas do Unity. Veja a internet e tente de novo.</string>
+    <string name="prepare_failed">Não consegui adaptar o jogo (etapa %1$d). Envie o registro em Ajustes.</string>
+    <string name="prepare_failed_memory">Faltou memória no aparelho (etapa %1$d). Feche outros apps e tente de novo.</string>
+    <string name="prepare_failed_stopped">A adaptação parou no meio (etapa %1$d). Tente de novo e deixe a tela aberta.</string>
+    <string name="selector_storage_permission_title">Falta uma permissão</string>
+    <string name="selector_storage_permission_allow">Permitir</string>
+    <string name="action_back">Voltar</string>
+    <string name="bootstrap_failed">Algo deu errado ao preparar o jogo. Volte, tente de novo e, se continuar, envie o registro em Ajustes.</string>
+</resources>

@@ -1,0 +1,5 @@
+<resources>
+    <style name="Theme.Gck" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#FF091512</item>
+    </style>
+</resources>

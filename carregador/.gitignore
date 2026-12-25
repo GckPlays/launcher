@@ -1,0 +1,8 @@
+.idea/
+.gradle/
+.vs/
+.cxx/
+build/
+local.propertiesbuild/
+local.properties
+.cxx/

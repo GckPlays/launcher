@@ -1,0 +1,3 @@
+Amongus.ttf (KendroType/NubeFonts): freeware, somente uso NÃO comercial. https://www.fontspace.com/amongus-font-f57638
+VCR_OSD_Mono.ttf (MrManet): listada como gratuita, inclusive para uso comercial, em https://fontmeme.com/fonts/vcr-osd-mono-font/. O arquivo não traz licença.
+Rubik: SIL Open Font License, em OFL.txt. Usada só para caracteres que a VCR OSD Mono não tem.

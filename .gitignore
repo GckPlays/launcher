@@ -1,0 +1,16 @@
+build/
+.gradle/
+.kotlin/
+.cxx/
+.idea/
+bin/
+obj/
+local.properties
+*.jks
+*.keystore
+assinatura*.properties
+*.apk
+musica/
+src/Desktop/GckLauncher.Desktop/Assets/Sounds/
+src/Desktop/GckLauncher.Desktop/Assets/Fonts/Amongus.ttf
+src/Desktop/GckLauncher.Desktop/Assets/Fonts/VCR_OSD_Mono.ttf

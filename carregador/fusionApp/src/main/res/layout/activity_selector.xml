@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:id="@+id/selector_root"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/gck_bg"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            style="@style/Gck.Title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/selector_title" />
+
+        <TextView
+            style="@style/Gck.Quiet"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="14dp"
+            android:text="@string/selector_subtitle" />
+
+        <TextView
+            android:id="@+id/selector_loading"
+            style="@style/Gck.Name"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="18dp"
+            android:background="@drawable/bg_selector_card"
+            android:text="@string/loading" />
+
+        <ListView
+            android:id="@+id/selector_list"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:clipToPadding="false"
+            android:divider="@android:color/transparent"
+            android:dividerHeight="0dp" />
+
+        <TextView
+            android:id="@+id/selector_empty"
+            style="@style/Gck.Name"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="18dp"
+            android:background="@drawable/bg_selector_card"
+            android:text="@string/selector_empty_not_installed"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <dev.allofus.fusioncore.loading.LoadingView
+        android:id="@+id/loading"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
+
+    <include layout="@layout/message_panel" />
+</FrameLayout>
