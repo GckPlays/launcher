@@ -12,14 +12,22 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.gckplays.launcher.core.RankingEntry
@@ -107,7 +115,7 @@ fun MatchesScreen(state: LauncherState) = Scrolling {
             for (match in list) Panel {
                 Name(match.title)
                 Quiet(listOfNotNull("Código ${match.code}", "${match.players}/${match.maxPlayers} pessoas", match.region, match.platform, match.gameVersion).filter { it.isNotBlank() }.joinToString("  •  "))
-                Quiet(if (match.mods.isEmpty()) "Sem mods" else "Mods: " + match.mods.joinToString { "${it.name} ${it.version}".trim() }, color = Palette.text)
+                Quiet(if (match.mods.isEmpty()) "Sem mods" else "Mods: " + match.mods.joinToString { it.label }, color = Palette.text)
                 Action(if (match.isFull) "Cheia" else "Entrar", Modifier.fillMaxWidth(), primary = true, enabled = !match.isFull && state.working == null) { state.ask(match) }
             }
             Action("Atualizar", Modifier.fillMaxWidth(), onClick = state::loadMatches)
@@ -122,13 +130,21 @@ private fun Question(match: SharedMatch, state: LauncherState) = Panel {
     val blocker = if (state.canPlay) match.blocker() else "Este aparelho não abre os mods: é preciso um celular de 64 bits."
     if (blocker != null) Text(blocker, color = Palette.warning)
     else {
+        var withOptional by remember(match.id) { mutableStateOf(false) }
+        val needed = if (withOptional) match.required + match.optional else match.required
         Text(when {
-            match.required.isEmpty() -> "Essa sala não usa mods."
-            match.findPack(state.saved) != null -> "Você já tem tudo o que essa sala usa."
-            else -> "Para entrar será necessário instalar alguns mods: ${match.required.joinToString { it.name }}"
+            needed.isEmpty() -> "Essa sala não exige mods."
+            match.findPack(state.saved, withOptional) != null -> "Você já tem tudo o que essa sala usa."
+            else -> "Para entrar será necessário instalar alguns mods: ${needed.joinToString { it.name }}"
         })
+        if (match.optional.isNotEmpty()) Row(
+            Modifier.fillMaxWidth().toggleable(withOptional, role = Role.Checkbox) { withOptional = it }.padding(vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically
+        ) {
+            Checkbox(withOptional, null, colors = CheckboxDefaults.colors(checkedColor = Palette.highlight, uncheckedColor = Palette.muted, checkmarkColor = Palette.surface))
+            Text("Instalar também os opcionais: ${match.optional.joinToString { it.name }}", Modifier.weight(1f))
+        }
         Name("Prosseguir?")
-        Action("Prosseguir", Modifier.fillMaxWidth(), primary = true, enabled = state.working == null) { state.join(match.id) }
+        Action("Prosseguir", Modifier.fillMaxWidth(), primary = true, enabled = state.working == null) { state.join(match.id, withOptional) }
     }
     Action("Voltar", Modifier.fillMaxWidth()) { state.ask(null) }
 }

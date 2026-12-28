@@ -1,6 +1,7 @@
 package com.gckplays.launcher.core
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
@@ -37,7 +38,7 @@ class BlobStore(private val dir: File) {
     suspend fun ensure(file: ModFile, progress: (Float) -> Unit) {
         if (isIntact(file)) return
         fileOf(file.sha256).delete()
-        val url = file.url ?: throw LauncherException("${file.fileName} só existe no PC de quem publicou.")
+        val url = file.url ?: throw LauncherException("${file.fileName} não tem link para baixar de novo. Se ele veio deste celular, toque em Editar, adicione o arquivo outra vez e salve.")
         download(url, file.sha256, MAX_FILE, progress)
     }
 
@@ -52,30 +53,53 @@ class BlobStore(private val dir: File) {
                 if (connection.contentType?.startsWith("text/html") == true) throw LauncherException("O link do mod abre uma página, não um arquivo.")
                 val length = connection.contentLengthLong
                 if (length > limit) throw LauncherException("O arquivo é grande demais.")
-                val digest = MessageDigest.getInstance("SHA-256")
-                var total = 0L
-                connection.inputStream.use { input ->
-                    temp.outputStream().use { output ->
-                        val buffer = ByteArray(64 * 1024)
-                        while (true) {
-                            ensureActive()
-                            val read = input.read(buffer)
-                            if (read < 0) break
-                            total += read
-                            if (total > limit) throw LauncherException("O arquivo é grande demais.")
-                            digest.update(buffer, 0, read)
-                            output.write(buffer, 0, read)
-                            if (length > 0) progress(total.toFloat() / length)
-                        }
-                    }
-                }
-                if (digest.digest().toHex() != sha256)
+                val received = connection.inputStream.use { input -> copy(input, temp, limit) { total -> if (length > 0) progress(total.toFloat() / length) } }
+                if (received != sha256)
                     throw LauncherException("O arquivo baixado é diferente do publicado (SHA-256 não confere). Nada foi guardado.")
                 if (!temp.renameTo(target)) throw IOException("Não foi possível gravar $target")
             } finally { connection.disconnect() }
         } catch (e: IOException) {
             throw LauncherException("Falha no download. Verifique sua internet e o espaço livre e tente de novo.", e)
         } finally { temp.delete() }
+    }
+
+    /**
+     * Guarda uma cópia de um arquivo escolhido no aparelho, para o perfil continuar funcionando se o original for apagado.
+     * Só fica o que passa na conferência.
+     */
+    suspend fun import(rawName: String, open: () -> InputStream): ManifestItem = withContext(Dispatchers.IO) {
+        val name = Library.exportName(rawName)
+        val temp = File(dir, "${UUID.randomUUID()}.part")
+        try {
+            val sha256 = open().use { copy(it, temp, MAX_FILE) {} }
+            ModFiles.check(temp, name)
+            val file = ModFile(name, temp.length(), sha256)
+            val version = ModFiles.versionOf(temp, name)
+            if (!temp.renameTo(fileOf(sha256))) throw IOException("Não foi possível gravar $name")
+            ManifestItem(name, name.substringBeforeLast('.'), "", version, file = file)
+        } catch (e: IOException) {
+            throw LauncherException("Não consegui ler $name. Confira se o arquivo ainda existe e se há espaço livre.", e)
+        } finally { temp.delete() }
+    }
+
+    /** Copia e devolve o SHA-256 do que foi copiado. */
+    private suspend fun copy(input: InputStream, target: File, limit: Long, progress: (Long) -> Unit): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        var total = 0L
+        target.outputStream().use { output ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                currentCoroutineContext().ensureActive()
+                val read = input.read(buffer)
+                if (read < 0) break
+                total += read
+                if (total > limit) throw LauncherException("O arquivo é grande demais.")
+                digest.update(buffer, 0, read)
+                output.write(buffer, 0, read)
+                progress(total)
+            }
+        }
+        return digest.digest().toHex()
     }
 
     /** Apaga o que não está em uso e restos de downloads interrompidos. */
@@ -105,7 +129,11 @@ internal fun open(url: String): HttpURLConnection {
 }
 
 /** Mods e preferências guardados no aparelho. Cada gravação troca o arquivo inteiro, para nunca sobrar pela metade. */
-class Library(private val root: File, private val blobs: BlobStore) {
+class Library(
+    private val root: File, private val blobs: BlobStore,
+    /** SHA-256 dos arquivos de um perfil ainda não salvo, que não podem ser apagados. */
+    private val editing: () -> Set<String> = { emptySet() }
+) {
     private val packs = File(root, "packs").apply { mkdirs() }
     private val settingsFile = File(root, "settings.json")
 
@@ -125,7 +153,8 @@ class Library(private val root: File, private val blobs: BlobStore) {
         mods.forEachIndexed { i, item ->
             blobs.ensure(item.file) { part -> progress("Baixando ${item.name} ${item.version}", (i + part) / mods.size) }
         }
-        val pack = SavedPack(idOf(manifest.modpackId, isModpack), isModpack, manifest, now)
+        val id = if (manifest.isLocal) "local-${manifest.modpackId}" else idOf(manifest.modpackId, isModpack)
+        val pack = SavedPack(id, isModpack, manifest, now)
         withContext(Dispatchers.IO) {
             write(File(packs, "${pack.id}.json"), json.encodeToString(SavedPack.serializer(), pack))
             pruneFiles()
@@ -140,7 +169,10 @@ class Library(private val root: File, private val blobs: BlobStore) {
         pruneFiles()
     }
 
-    private fun pruneFiles() = blobs.prune(list().flatMap { it.manifest.mods }.map { it.file.sha256 }.toSet())
+    /** Apaga os arquivos que nenhum perfil usa. */
+    suspend fun clean() = withContext(Dispatchers.IO) { pruneFiles() }
+
+    private fun pruneFiles() = blobs.prune(list().flatMap { it.manifest.mods }.map { it.file.sha256 }.toSet() + editing())
 
     private inline fun <reified T> read(file: File): T? = try { json.decodeFromString<T>(file.readText()) }
         catch (_: SerializationException) { null } catch (_: IllegalArgumentException) { null }
@@ -159,9 +191,11 @@ class Library(private val root: File, private val blobs: BlobStore) {
             (if (isModpack) "pack-" else "mod-") + id.lowercase().map { if (it in 'a'..'z' || it in '0'..'9') it else '-' }.joinToString("")
 
         /** Nome para salvar fora do app, sem pasta nem caractere que o sistema recuse. */
-        fun exportName(file: ModFile): String {
-            val name = file.fileName.substringAfterLast('/').substringAfterLast('\\').filter { it.isLetterOrDigit() || it in " ._-()+[]" }.trim(' ', '.')
-            if (!name.endsWith(".dll", true) && !name.endsWith(".zip", true)) throw LauncherException("${file.fileName} não é um arquivo de mod.")
+        fun exportName(file: ModFile) = exportName(file.fileName)
+
+        fun exportName(fileName: String): String {
+            val name = fileName.substringAfterLast('/').substringAfterLast('\\').filter { it.isLetterOrDigit() || it in " ._-()+[]" }.trim(' ', '.')
+            if (!name.endsWith(".dll", true) && !name.endsWith(".zip", true)) throw LauncherException("$fileName não é um arquivo de mod. Use um .dll ou .zip.")
             return name
         }
     }

@@ -15,6 +15,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.gckplays.launcher.ui.LauncherApp
 import com.gckplays.launcher.ui.LauncherState
+import com.gckplays.launcher.ui.Screen
 
 /** Mantém o estado e o som enquanto o Android recria a tela. */
 class LauncherModel(app: Application) : AndroidViewModel(app) {
@@ -34,6 +35,8 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) openMatch(intent)
         setContent {
             BackHandler(model.state.screen != null) { model.state.close() }
+            // Voltar sai primeiro da edição do perfil.
+            BackHandler(model.state.screen == Screen.Mods && model.state.showSaved && model.state.draft != null) { model.state.cancelDraft() }
             LauncherApp(model.state, model.look)
         }
     }

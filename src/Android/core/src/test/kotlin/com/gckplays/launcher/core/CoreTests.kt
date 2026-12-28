@@ -58,7 +58,7 @@ class CoreTests {
         assertEquals("Gravação \"d'água\" 🎮 <b>&+`\\/", pack.name)
         assertEquals(listOf("torneio"), pack.mods.map { it.modId })
         assertEquals(PlatformSupport.NotTested, pack.android)
-        assertEquals("""POST /v1/codes/preview {"code":"GCK-7X92-KLM","installationId":"abc"}""", asked.single())
+        assertEquals("""POST /v1/codes/preview {"code":"GCK-7X92-KLM","installationId":"abc","platform":"android"}""", asked.single())
     }
 
     @Test fun manifestoAlteradoERecusado() {
@@ -132,6 +132,105 @@ class CoreTests {
         assertEquals(listOf("torneio", "reactor"), manifestFor(mods, "torneio").items.map { it.modId })
         assertThrows(LauncherException::class.java) { manifestFor(mods.take(1), "torneio") }
         assertThrows(LauncherException::class.java) { manifestFor(mods, "bepinex") }
+    }
+
+    @Test fun perfilJuntaVariosMods() = runBlocking {
+        fun mod(id: String, version: String, vararg needs: String, android: PlatformSupport = PlatformSupport.NotTested, pair: String? = null): ModEntry {
+            val body = (id + version).toByteArray()
+            return ModEntry(id, id, "Gck", android = android, versions = listOf(ModVersion(version, item(id, body, "/$id$version").file, needs.toList())), androidModId = pair)
+        }
+        for (name in listOf("reactor1", "reactor2", "party1", "solto1")) serve("/$name", 200, name.toByteArray(), "application/octet-stream")
+        val gallery = listOf(mod("reactor", "1"), mod("party", "1", "reactor"), mod("solto", "1"), mod("pc", "1", pair = "party"), mod("windows", "1", android = PlatformSupport.NotSupported))
+        assertEquals(listOf("reactor", "party", "solto"), LocalProfiles.choices(gallery).map { it.id })
+
+        var items = LocalProfiles.add(emptyList(), gallery, "party")
+        items = LocalProfiles.add(items, gallery, "solto")
+        assertEquals("party", LocalProfiles.neededBy(items, items.first { it.modId == "reactor" })?.modId)
+        assertNull(LocalProfiles.neededBy(items, items.first { it.modId == "solto" }))
+        val order = items.map { it.modId }
+        items = LocalProfiles.add(items, listOf(mod("reactor", "2")), "reactor")
+        assertEquals(order, items.map { it.modId })
+        assertEquals("2", items.first { it.modId == "reactor" }.version)
+
+        val saved = library.save(LocalProfiles.build(" Meu perfil ", items, emptyList(), null), false, 1) { _, _ -> }
+        assertTrue(saved.id.startsWith("local-"))
+        assertTrue(fails { LocalProfiles.build("meu PERFIL", items, library.list(), null) }.contains("Já existe"))
+        assertTrue(fails { LocalProfiles.build(" ", items, emptyList(), null) }.contains("nome"))
+        assertTrue(fails { LocalProfiles.build("x", emptyList(), emptyList(), null) }.contains("pelo menos um"))
+
+        // Outro nome e menos mods, no mesmo perfil. O arquivo que ninguém usa sai do aparelho.
+        val again = library.save(LocalProfiles.build("Outro nome", items.filter { it.modId != "solto" }, library.list(), saved), false, 2) { _, _ -> }
+        assertEquals(saved.id, again.id)
+        assertEquals("Outro nome", library.list().single().manifest.name)
+        assertFalse(blobs.has(sha256("solto1".toByteArray())))
+    }
+
+    /** Só os cabeçalhos que o Windows e o .NET exigem, e a versão no fim, como o compilador do C# grava. */
+    private fun dll(version: String, net: Boolean = true, extra: String = ""): ByteArray {
+        val body = java.nio.ByteBuffer.allocate(512).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        body.putShort(0, 0x5A4D).putInt(0x3C, 0x80).putInt(0x80, 0x4550).putShort(0x98, 0x10B).putInt(0x98 + 92, 16)
+        if (net) body.putInt(0x98 + 96 + 14 * 8, 0x2008)
+        return body.array() + "ProductVersion\u0000\u00009.9.9\u0000$extra".toByteArray(Charsets.UTF_16LE) + "ProductVersion\u0000\u0000$version\u0000".toByteArray(Charsets.UTF_16LE)
+    }
+
+    private fun zip(vararg names: String) = java.io.ByteArrayOutputStream().also { out ->
+        java.util.zip.ZipOutputStream(out).use { zip -> names.forEach { zip.putNextEntry(java.util.zip.ZipEntry(it)); zip.write(1) } }
+    }.toByteArray()
+
+    @Test fun arquivoDoCelularEntraNoPerfil() = runBlocking {
+        val mine = dll("0.20.8+abc")
+        val item = blobs.import("../PartyMod (1).dll") { mine.inputStream() }
+        assertEquals("PartyMod (1) 0.20.8", item.label)
+        assertEquals(sha256(mine), item.file.sha256)
+        assertNull(item.file.url)
+
+        // O mesmo arquivo com outro nome não entra duas vezes, e um novo de mesmo nome troca o antigo.
+        var items = LocalProfiles.addFiles(emptyList(), listOf(item))
+        assertEquals(items, LocalProfiles.addFiles(items, listOf(blobs.import("copia.dll") { mine.inputStream() })))
+        val newer = dll("0.21.0")
+        items = LocalProfiles.addFiles(items, listOf(blobs.import("PartyMod (1).dll") { newer.inputStream() }))
+        assertEquals(listOf("0.21.0"), items.map { it.version })
+
+        val saved = library.save(LocalProfiles.build("Meu", items, emptyList(), null), false, 1) { _, _ -> }
+        assertEquals(emptyList<ManifestItem>(), library.damaged(library.list().single()))
+        assertFalse(blobs.has(sha256(mine)))
+
+        // Sem link, um arquivo estragado só volta se a pessoa escolher de novo.
+        blobs.fileOf(sha256(newer)).writeText("estragado")
+        assertEquals(1, library.damaged(saved).size)
+        assertTrue(fails { library.save(saved.manifest, false, 2) { _, _ -> } }.contains("adicione o arquivo outra vez"))
+        blobs.import("PartyMod (1).dll") { newer.inputStream() }
+        assertEquals(0, library.damaged(saved).size)
+    }
+
+    @Test fun arquivoQueNaoEModERecusado() = runBlocking {
+        fun refused(name: String, body: ByteArray) = fails { blobs.import(name) { body.inputStream() } }
+        assertTrue(refused("foto.jpg", dll("1")).contains(".dll ou .zip"))
+        assertTrue(refused("texto.dll", "oi".toByteArray()).contains("não é uma DLL válida"))
+        assertTrue(refused("cortada.dll", dll("1").copyOf(100)).contains("não é uma DLL válida"))
+        assertTrue(refused("winhttp.dll", dll("1", net = false)).contains("DLL do Windows"))
+        assertTrue(refused("texto.zip", "oi".toByteArray()).contains("não é um .zip válido"))
+        assertTrue(refused("fotos.zip", zip("a.png")).contains("nenhum mod"))
+        assertTrue(refused("BepInEx.zip", zip("winhttp.dll", "BepInEx/core/a.dll", "dotnet/b.dll")).contains("só tem o BepInEx"))
+        assertTrue(refused("mau.zip", zip("../fora.dll")).contains("inseguro"))
+        assertTrue(fails { blobs.import("sumiu.dll") { throw java.io.IOException("sumiu") } }.contains("Não consegui ler"))
+        assertEquals(emptyList<String>(), folder.root.resolve("blobs").list()!!.toList())
+        for (good in listOf(zip("Mod/BepInEx/plugins/Mod.dll", "winhttp.dll"), zip("Mod.dll"), zip("BepInEx\\plugins\\Mod.dll"))) blobs.import("ok.zip") { good.inputStream() }
+    }
+
+    @Test fun arquivoDoPerfilEmEdicaoNaoEApagado() = runBlocking {
+        var editing = emptySet<String>()
+        val library = Library(folder.newFolder("edicao"), blobs) { editing }
+        val picked = blobs.import("a.dll") { dll("1").inputStream() }
+        editing = setOf(picked.file.sha256)
+        val body = "galeria".toByteArray()
+        serve("/g", 200, body)
+        library.save(manifest(item("g", body)), true, 1) { _, _ -> }
+        assertTrue(blobs.has(picked.file.sha256))
+        editing = emptySet()
+        library.clean()
+        assertFalse(blobs.has(picked.file.sha256))
+        assertTrue(blobs.has(sha256(body)))
     }
 
     @Test fun nomeParaExportarNaoSaiDaPasta() {
@@ -223,6 +322,19 @@ class CoreTests {
         assertEquals("p", room.findPack(saved(mod, item("h", byteArrayOf(3)).copy(scope = NetworkScope.HostOnly)))?.id)
         assertNull(room.findPack(saved(mod, item("b", byteArrayOf(2)))))
         assertNull(match(MatchMod("b", "1", true, item = item("b", byteArrayOf(2)))).findPack(saved(mod)))
+    }
+
+    @Test fun modOpcionalSoEntraSeAPessoaQuiser() {
+        val (mod, pets) = item("a", byteArrayOf(1)) to item("pets", byteArrayOf(2)).copy(scope = NetworkScope.HostOnly)
+        val room = SharedMatch("m", "Sala", "ABCDEF", "Europe", 1, 10, mods = listOf(
+            MatchMod("a", "1", true, item = mod), MatchMod("pets", "1", false, item = pets), MatchMod("fora", "1", false),
+            MatchMod("pc", "1", false, PlatformSupport.NotSupported, pets)))
+        assertEquals(listOf("a 1", "pets 1 (opcional)"), room.mods.take(2).map { it.label })
+        assertEquals(listOf("pets"), room.optional.map { it.name })
+        assertEquals(listOf(mod), room.manifest().items)
+        assertEquals(listOf(mod, pets), room.manifest(true).items)
+        val (without, with) = listOf(listOf(mod), listOf(mod, pets)).map { listOf(SavedPack("p", true, manifest(*it.toTypedArray()), 0)) }
+        assertEquals(listOf(true, false, true, true), listOf(room.findPack(without), room.findPack(without, true), room.findPack(with), room.findPack(with, true)).map { it != null })
     }
 
     @Test fun senhaDoJogadorEAMesmaDoWindows() =

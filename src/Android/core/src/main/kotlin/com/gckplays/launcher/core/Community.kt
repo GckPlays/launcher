@@ -19,7 +19,10 @@ import java.util.zip.ZipOutputStream
 @Serializable
 data class MatchMod(
     val name: String, val version: String, val required: Boolean, val android: PlatformSupport = PlatformSupport.NotTested, val item: ManifestItem? = null
-)
+) {
+    /** Nome na lista de salas. Opcional = dá para entrar sem ele: só o host usa, ou é só visual. */
+    val label get() = "$name $version".trim() + if (required) "" else " (opcional)"
+}
 
 @Serializable
 data class SharedMatch(
@@ -28,6 +31,8 @@ data class SharedMatch(
 ) {
     val isFull get() = players >= maxPlayers
     val required get() = mods.filter { it.required }
+    /** Mods da sala que não são exigidos e que este aparelho pode instalar, se a pessoa quiser. */
+    val optional get() = mods.filter { !it.required && it.item != null && it.android != PlatformSupport.NotSupported }
 
     /** Por que não dá para entrar pelo celular. Nulo = dá. */
     fun blocker(): String? {
@@ -41,15 +46,16 @@ data class SharedMatch(
         }
     }
 
-    /** Pacote já baixado com exatamente os mods da sala. Mods que só o host usa não contam. */
-    fun findPack(saved: List<SavedPack>): SavedPack? = saved.firstOrNull { pack ->
+    /** Pacote já baixado com exatamente os mods da sala. Os opcionais só contam se a pessoa pediu. */
+    fun findPack(saved: List<SavedPack>, withOptional: Boolean = false): SavedPack? = saved.firstOrNull { pack ->
         val own = pack.manifest.mods.map { it.file.sha256 }.toSet()
-        required.all { it.item?.file?.sha256 in own } &&
+        (if (withOptional) required + optional else required).all { it.item?.file?.sha256 in own } &&
             pack.manifest.mods.all { mod -> mod.scope == NetworkScope.HostOnly || mods.any { it.item?.file?.sha256 == mod.file.sha256 } }
     }
 
     /** Pacote "Partida rápida", refeito a cada sala diferente. */
-    fun manifest() = Manifest(1, "partida-rapida-gck", 1, "Partida rápida", items = required.map { it.item!! })
+    fun manifest(withOptional: Boolean = false) =
+        Manifest(1, "partida-rapida-gck", 1, "Partida rápida", items = (if (withOptional) required + optional else required).map { it.item!! })
 }
 
 /** Senha do jogador, a mesma conta de Community.PlayerToken no Windows. */

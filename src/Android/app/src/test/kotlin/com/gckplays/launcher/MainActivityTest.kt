@@ -180,6 +180,61 @@ class MainActivityTest {
         return server
     }
 
+    @Config(qualifiers = "w800dp-h1100dp")
+    @Test fun editaPerfisComVariosMods() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        fun sha(text: String) = MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
+        val files = mutableMapOf<String, ByteArray>()
+        val server = serve(files)
+        val address = "http://127.0.0.1:${server.localPort}"
+        fun mod(id: String, name: String, needs: String = "") = """{"id":"$id","name":"$name","author":"Gck","category":"","versions":[{"version":"1.0","dependsOn":[$needs],
+            "file":{"fileName":"$id.dll","size":${id.length},"sha256":"${sha(id)}","url":"$address/$id"}}]}""".also { files["/$id"] = id.toByteArray() }
+        files["/v1/mods"] = "[${mod("torneio", "Torneio do Gck", "\"reactor\"")},${mod("reactor", "Reactor")},${mod("papeis", "Novos papéis")},${mod("mapa", "Mapa novo")}]".toByteArray()
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                lateinit var state: LauncherState
+                scenario.onActivity {
+                    state = LauncherState(app.filesDir, address, "", AndroidDevice(app), it.lifecycleScope)
+                    it.setContent { LauncherApp(state, loadLook(app.assets)) }
+                }
+                fun shoot(name: String) {
+                    waitFor { true }
+                    System.getProperty("gck.shots")?.let { folder -> scenario.onActivity { shot(it, "$folder/$name-${Build.VERSION.SDK_INT}.png") } }
+                }
+                fun add(id: String) = state.addToDraft(state.gallery!!.first { it.id == id })
+                fun save() { state.saveDraft(); waitFor { state.working == null }; assertNull(state.notice?.takeIf { it.isError }) }
+                state.open(Screen.Mods)
+                waitFor { state.gallery != null }
+
+                // Um mod avulso vira um perfil com mais mods.
+                state.download(state.gallery!!.first { it.id == "torneio" })
+                waitFor { state.working == null }
+                state.showSaved = true
+                state.edit(state.saved.single())
+                add("papeis")
+                state.notice = null
+                shoot("perfil")
+                state.dropFromDraft(state.draft!!.items.first { it.modId == "reactor" })
+                assertTrue("precisa de" in state.notice!!.text)
+                state.renameDraft("Gravação")
+                save()
+                val profile = state.saved.single()
+                assertEquals("Gravação", profile.manifest.name)
+                assertEquals(setOf("torneio", "reactor", "papeis"), profile.manifest.mods.map { it.modId }.toSet())
+                state.notice = null
+                shoot("perfis")
+
+                // Editar um modpack deixa o original como estava.
+                val pack = profile.copy(id = "pack-x", isModpack = true, manifest = profile.manifest.copy(revision = 3, modpackId = "x", name = "Modpack"))
+                state.edit(pack)
+                assertTrue(state.draft!!.isCopy)
+                add("mapa")
+                save()
+                assertEquals(setOf("Gravação", "Modpack (editado)"), state.saved.map { it.manifest.name }.toSet())
+            }
+        } finally { server.close() }
+    }
+
     @Test fun rankingConquistasEPartidas() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         fun real(name: String) = File("../core/src/test/resources/$name-do-servidor.json").readText()
@@ -193,7 +248,7 @@ class MainActivityTest {
         val matches = real("partidas").replace(Regex("76ca0d4e[0-9a-f]{56}"), sha).replace(Regex("https://github.com/[^\"]*Reactor.dll"), "$address/Reactor.dll")
         val open = Regex("""\{"id":"([0-9a-f]+)","title":"Sala da Luana.*\}""").find(matches)!!
         val id = open.groupValues[1]
-        files = mapOf("/v1/matches" to matches.toByteArray(), "/v1/matches/$id" to open.value.toByteArray(), "/Reactor.dll" to dll,
+        files = mapOf("/v1/matches?platform=android" to matches.toByteArray(), "/v1/matches/$id?platform=android" to open.value.toByteArray(), "/Reactor.dll" to dll,
             "/v1/ranking?period=day" to real("ranking").toByteArray(), "/v1/achievements" to real("conquistas").toByteArray(), "/v1/beat" to "{}".toByteArray())
         val real = AndroidDevice(app)
         var played: List<ModToPlay>? = null

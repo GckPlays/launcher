@@ -20,7 +20,9 @@ data class ModEntry(
     val id: String, val name: String, val author: String, val officialPage: String = "", val description: String = "",
     val category: String = "", val kind: ModKind = ModKind.Mod, val scope: NetworkScope = NetworkScope.Unknown,
     val windows: PlatformSupport = PlatformSupport.NotTested, val android: PlatformSupport = PlatformSupport.NotTested,
-    val coverSha256: String? = null, val versions: List<ModVersion>
+    val coverSha256: String? = null, val versions: List<ModVersion>,
+    /** Este é o mod de PC; o mesmo mod, feito para Android, é esse outro item. */
+    val androidModId: String? = null
 ) {
     val latest get() = versions.last()
 }
@@ -29,7 +31,10 @@ data class ModEntry(
 data class ManifestItem(
     val modId: String, val name: String, val author: String, val version: String, val kind: ModKind = ModKind.Mod,
     val scope: NetworkScope = NetworkScope.Unknown, val file: ModFile, val dependsOn: List<String> = emptyList()
-)
+) {
+    /** Um arquivo do aparelho pode não informar a versão. */
+    val label get() = "$name $version".trim()
+}
 
 @Serializable
 data class Manifest(
@@ -39,6 +44,9 @@ data class Manifest(
 ) {
     /** O carregador (BepInEx) publicado é o do Windows, então não vai para o celular. */
     val mods get() = items.filter { it.kind == ModKind.Mod }
+
+    /** Montado neste aparelho, em vez de publicado: os publicados começam na revisão 1. */
+    val isLocal get() = revision == 0
 }
 
 /** Mods guardados neste aparelho. */

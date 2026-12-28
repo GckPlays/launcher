@@ -1,5 +1,8 @@
 package com.gckplays.launcher.ui
 
+import android.content.ActivityNotFoundException
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -26,6 +29,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +51,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.gckplays.launcher.core.LocalProfiles
 import com.gckplays.launcher.core.ModEntry
 import com.gckplays.launcher.core.ModKind
 import com.gckplays.launcher.core.NetworkScope
@@ -93,6 +98,10 @@ fun ModsScreen(state: LauncherState) {
     val found = mods.filter { mod ->
         (category == null || mod.category == category) && search.trim().let { s -> listOf(mod.name, mod.author, mod.description).any { it.contains(s, true) } }
     }
+    // Fica fora da lista: a resposta do seletor precisa chegar mesmo se o editor sair da tela.
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> state.addFiles(uris.map { it.toString() }) }
+    // O Android não conhece o tipo .dll, então o seletor mostra tudo e a conferência é nossa.
+    val pickFiles = { try { picker.launch(arrayOf("*/*")) } catch (_: ActivityNotFoundException) { state.pickerMissing() } }
     LazyVerticalGrid(
         GridCells.Adaptive(300.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 14.dp, bottom = 90.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -103,9 +112,13 @@ fun ModsScreen(state: LauncherState) {
                 Tab("Baixados", state.showSaved, Modifier.weight(1f)) { state.showSaved = true }
             }
         }
-        if (state.showSaved) {
+        val draft = state.draft
+        if (state.showSaved && draft != null) {
+            wide("editor") { ProfileEditor(draft, state, pickFiles) }
+        } else if (state.showSaved) {
+            wide("novo") { Action("Novo perfil", Modifier.fillMaxWidth(), primary = true, enabled = state.working == null) { state.edit(null) } }
             wide("aviso") { AndroidNote(state) }
-            if (state.saved.isEmpty()) wide("vazio") { Quiet("Nenhum mod baixado ainda. Use um código do GCK ou a galeria.", Modifier.padding(8.dp)) }
+            if (state.saved.isEmpty()) wide("vazio") { Quiet("Nenhum mod baixado ainda. Use um código do GCK, a galeria ou crie um perfil com os mods que quiser.", Modifier.padding(8.dp)) }
             items(state.saved, { it.id }) { SavedCard(it, state) }
         } else {
             if (mods.isNotEmpty()) wide("busca") {
@@ -158,7 +171,7 @@ private fun ModCard(mod: ModEntry, state: LauncherState) = Panel {
         SupportChip(mod.android)
         if (mod.category.isNotBlank()) Chip(mod.category)
         when (mod.scope) {
-            NetworkScope.HostOnly -> Chip("Só o host precisa")
+            NetworkScope.HostOnly -> Chip("Opcional para quem entra")
             NetworkScope.AllClients -> Chip("Todos precisam ter")
             NetworkScope.Unknown -> {}
         }
@@ -174,25 +187,71 @@ private fun ModCard(mod: ModEntry, state: LauncherState) = Panel {
     }
 }
 
+@Composable
+private fun ProfileEditor(draft: ProfileDraft, state: LauncherState, pickFiles: () -> Unit) = Panel {
+    var search by rememberSaveable { mutableStateOf("") }
+    val idle = state.working == null
+    Title(if (draft.source == null) "Novo perfil" else if (draft.isCopy) "Editar uma cópia" else "Editar perfil")
+    if (draft.isCopy) Quiet("O modpack original continua na lista, sem mudanças, para você jogar com quem usou o mesmo código.", color = Palette.highlight)
+    Field(draft.name, "Nome do perfil", "Nome do perfil", onChange = state::renameDraft)
+    Name("Mods deste perfil")
+    if (draft.items.isEmpty()) Quiet("Nenhum ainda. Adicione quantos quiser, do celular ou da galeria.")
+    draft.items.forEach { item -> ModLine(item.label, "Tirar", idle) { state.dropFromDraft(item) } }
+
+    Name("Adicionar do celular")
+    Quiet("Escolha um ou mais arquivos .dll ou .zip. O mod precisa ser feito para Android: o de PC pode não carregar. Use só arquivos de quem você confia.")
+    Action("Escolher arquivos", Modifier.fillMaxWidth(), enabled = idle, onClick = pickFiles)
+
+    Name("Adicionar da galeria")
+    val mods = LocalProfiles.choices(state.gallery.orEmpty())
+    val left = mods.filter { mod -> draft.items.none { it.modId == mod.id && it.version == mod.latest.version } }
+    val found = left.filter { mod -> listOf(mod.name, mod.author).any { it.contains(search.trim(), true) } }
+    if (left.size > 5) Field(search, "Buscar mods", "Buscar mods da galeria", options = KeyboardOptions(imeAction = ImeAction.Search)) { search = it }
+    when {
+        state.gallery == null && state.galleryError != null -> { Quiet(state.galleryError!!); Action("Tentar de novo", onClick = state::loadGallery) }
+        state.gallery == null -> Quiet("Carregando a galeria. Se o servidor estava dormindo, leva cerca de um minuto.")
+        mods.isEmpty() -> Quiet("Ainda não há mods para Android na galeria.")
+        left.isEmpty() -> Quiet("Todos os mods da galeria já estão neste perfil.")
+        found.isEmpty() -> Quiet("Nenhum mod combina com essa busca.")
+    }
+    found.forEach { mod ->
+        ModLine("${mod.name} ${mod.latest.version}", if (draft.items.any { it.modId == mod.id }) "Atualizar" else "Adicionar", idle) { state.addToDraft(mod) }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Action(if (draft.isCopy) "Salvar cópia" else "Salvar perfil", primary = true, enabled = idle && draft.items.isNotEmpty(), onClick = state::saveDraft)
+        Action("Cancelar", enabled = idle, onClick = state::cancelDraft)
+    }
+}
+
+@Composable
+private fun ModLine(text: String, action: String, enabled: Boolean, onClick: () -> Unit) =
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Palette.bg).padding(start = 14.dp, top = 5.dp, end = 5.dp, bottom = 5.dp),
+        Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+        Text(text, Modifier.weight(1f))
+        Action(action, enabled = enabled, onClick = onClick)
+    }
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SavedCard(pack: SavedPack, state: LauncherState) = Panel {
     var confirming by remember { mutableStateOf(false) }
     val idle = state.working == null
     Name(pack.manifest.name)
-    Quiet(if (pack.isModpack) "Modpack, revisão ${pack.manifest.revision}" else "Mod da galeria")
+    Quiet(if (pack.manifest.isLocal) "Perfil deste aparelho" else if (pack.isModpack) "Modpack, revisão ${pack.manifest.revision}" else "Mod da galeria")
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SupportChip(pack.manifest.android)
-        pack.manifest.mods.forEach { Chip("${it.name} ${it.version}") }
+        pack.manifest.mods.forEach { Chip(it.label) }
     }
     if (confirming) {
-        Quiet("Remover os arquivos deste aparelho? Um modpack só volta com o código.")
+        Quiet(if (pack.manifest.isLocal) "Remover este perfil? Os arquivos que você escolheu continuam na pasta de origem."
+            else "Remover os arquivos deste aparelho? Um modpack só volta com o código.")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Action("Remover", danger = true, enabled = idle) { state.remove(pack) }
             Action("Voltar") { confirming = false }
         }
     } else FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (state.canPlay && pack.manifest.android != PlatformSupport.NotSupported) Action("Jogar (teste)", primary = true, enabled = idle) { state.playWithMods(pack) }
+        Action("Editar", enabled = idle) { state.edit(pack) }
         Action("Conferir", enabled = idle) { state.check(pack) }
         if (state.canExport) Action("Salvar em Downloads", enabled = idle) { state.export(pack) }
         Action("Remover", enabled = idle) { confirming = true }

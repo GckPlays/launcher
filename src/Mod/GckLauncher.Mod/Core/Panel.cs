@@ -168,7 +168,7 @@ public sealed class Panel
     private void LoadMatches()
     {
         (_matches, _error, _dirty) = (null, null, true);
-        Load("/v1/matches", e => Answers.Matches(e, _game.IsAndroid), list => _matches = list);
+        Load("/v1/matches?platform=" + (_game.IsAndroid ? "android" : "windows"), e => Answers.Matches(e, _game.IsAndroid), list => _matches = list);
     }
 
     private void Load<T>(string path, Func<System.Text.Json.JsonElement, T> read, Action<T> keep) where T : class
@@ -369,7 +369,7 @@ public sealed class Panel
             _view.Text("nome", box.X + 20, box.Y + 14, match.Title, Surface.Rgb(Text), 560);
             _view.Text("texto", box.X + 20, box.Y + 44, string.Join("  •  ", new[] { $"Código {match.Code}", $"{match.Players}/{match.MaxPlayers}", match.Region, match.Platform, match.GameVersion }
                 .Where(t => !string.IsNullOrEmpty(t))), Surface.Rgb(Muted), box.Width - 200);
-            _view.Text("texto", box.X + 20, box.Y + 74, match.Mods.Count == 0 ? "Sem mods" : "Mods: " + string.Join(", ", match.Mods.Select(m => $"{m.Name} {m.Version}".Trim())), Surface.Rgb(Text), box.Width - 200);
+            _view.Text("texto", box.X + 20, box.Y + 74, match.Mods.Count == 0 ? "Sem mods" : "Mods: " + string.Join(", ", match.Mods.Select(m => $"{m.Name} {m.Version}".Trim() + (m.Required ? "" : " (opcional)"))), Surface.Rgb(Text), box.Width - 200);
             var full = match.Players >= match.MaxPlayers;
             Button(new Box(box.Right - 160, box.Y + 30, 140, 50), full ? "Cheia" : "Entrar", () => { (_asking, _message, _hover, _dirty) = (match, null, -1, true); }, primary: true, enabled: !full);
             y += 120;

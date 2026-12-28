@@ -29,10 +29,10 @@ public sealed class Ticker : MonoBehaviour
         _session = new Session(_game, _server, Plugin.Info);
         _panel = new Panel(_session, _game, Plugin.Pack);
         _view = new PanelView(transform, _panel, _game);
-        _button = new SettingsButton(_panel.Open);
+        _button = new SettingsButton("GckLauncherButton", () => "Gck Launcher", _panel.Open, Plugin.Output.LogInfo);
         _session.Unlocked += achievement => _view.Notify("Conquista desbloqueada", achievement.Name);
         if (Plugin.Info.Join is { } join) _join = new AutoJoin(_game, join.Code, join.Region, error => _view.Notify("Não deu para entrar na sala", error, "tripulante", true));
-        _steps = new Action[] { _server.Update, UpdateSession, _button.Update, UpdatePanel, UpdateJoin };
+        _steps = new Action[] { _server.Update, Regions.Update, UpdateSession, _button.Update, UpdatePanel, UpdateJoin };
     }
 
     private void Update()

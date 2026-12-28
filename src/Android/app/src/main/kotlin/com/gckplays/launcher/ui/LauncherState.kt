@@ -13,6 +13,7 @@ import com.gckplays.launcher.core.GameMod
 import com.gckplays.launcher.core.LauncherException
 import com.gckplays.launcher.core.LauncherUpdate
 import com.gckplays.launcher.core.Library
+import com.gckplays.launcher.core.LocalProfiles
 import com.gckplays.launcher.core.Manifest
 import com.gckplays.launcher.core.ManifestItem
 import com.gckplays.launcher.core.ModEntry
@@ -40,13 +41,19 @@ import java.util.UUID
 
 enum class Screen { Code, Mods, Settings, Quick, Ranking, Achievements }
 
+/** Perfil sendo criado ou editado. */
+data class ProfileDraft(val source: SavedPack?, val name: String, val items: List<ManifestItem>) {
+    /** O modpack de um código fica como o criador publicou, para a pessoa ainda poder jogar com o grupo. */
+    val isCopy get() = source?.isModpack == true
+}
+
 data class Notice(val text: String, val isError: Boolean)
 
 /** Estado e ações do app inteiro. Sobrevive à rotação da tela. */
 class LauncherState(private val root: File, private val server: String, updates: String, private val device: Device, private val scope: CoroutineScope) {
     private val blobs = BlobStore(File(root, "mods"))
     private val covers = BlobStore(File(root, "capas"))
-    private val library = Library(root, blobs)
+    private val library = Library(root, blobs) { draft?.items.orEmpty().map { it.file.sha256 }.toSet() }
     private val player = playerToken(library.loadSettings().installationId)
     private val api = Api(server, covers, player)
     private val updater = Updater(updates, device.appVersion, File(root, "atualizacao"))
@@ -59,6 +66,8 @@ class LauncherState(private val root: File, private val server: String, updates:
     var screen by mutableStateOf<Screen?>(null); private set
     var showSaved by mutableStateOf(false)
     var saved by mutableStateOf(library.list()); private set
+
+    var draft by mutableStateOf<ProfileDraft?>(null); private set
 
     var code by mutableStateOf(""); private set
     var pack by mutableStateOf<Manifest?>(null); private set
@@ -191,7 +200,63 @@ class LauncherState(private val root: File, private val server: String, updates:
             scope.launch { if (working != null) { working = label; progress = part } }
         }
         saved = library.list()
-        success("${pack.manifest.name} foi baixado e conferido.")
+        success(if (manifest.isLocal) "Perfil ${pack.manifest.name} pronto para jogar." else "${pack.manifest.name} foi baixado e conferido.")
+    }
+
+    // ---- Perfis montados pela pessoa
+
+    fun edit(pack: SavedPack?) {
+        val name = pack?.manifest?.name.orEmpty()
+        draft = ProfileDraft(pack, if (pack?.isModpack == true) "${name.take(50).trim()} (editado)" else name.take(LocalProfiles.MAX_NAME), pack?.manifest?.mods.orEmpty())
+        if (gallery == null) loadGallery()
+    }
+
+    fun renameDraft(name: String) { draft = draft?.copy(name = name.take(LocalProfiles.MAX_NAME)) }
+
+    fun addToDraft(mod: ModEntry) {
+        val now = draft ?: return
+        try { draft = now.copy(name = now.name.ifBlank { mod.name.take(LocalProfiles.MAX_NAME) }, items = LocalProfiles.add(now.items, gallery.orEmpty(), mod.id)) }
+        catch (e: LauncherException) { show(e.message!!, true) }
+    }
+
+    fun dropFromDraft(item: ManifestItem) {
+        val now = draft ?: return
+        val other = LocalProfiles.neededBy(now.items, item)
+        if (other != null) show("${other.name} precisa de ${item.name}. Tire ${other.name} antes.", true)
+        else draft = now.copy(items = now.items - item)
+    }
+
+    /** Copia os arquivos escolhidos para o perfil em edição. Um arquivo recusado não impede os outros. */
+    fun addFiles(uris: List<String>) {
+        if (uris.isEmpty() || draft == null) return
+        run("Lendo os arquivos") {
+            val errors = mutableListOf<String>()
+            for ((i, uri) in uris.withIndex()) {
+                progress = i.toFloat() / uris.size
+                try {
+                    val name = withContext(Dispatchers.IO) { device.pickedName(uri) }
+                    val item = blobs.import(name) { device.openPicked(uri) }
+                    val now = draft ?: return@run
+                    draft = now.copy(name = now.name.ifBlank { item.name.take(LocalProfiles.MAX_NAME) }, items = LocalProfiles.addFiles(now.items, listOf(item)))
+                } catch (e: LauncherException) { errors += e.message!! }
+            }
+            if (errors.isNotEmpty()) throw LauncherException(errors.joinToString("\n"))
+        }
+    }
+
+    fun pickerMissing() = show("Este aparelho não tem um app para escolher arquivos.", true)
+
+    fun cancelDraft() {
+        draft = null
+        scope.launch { if (working == null) library.clean() }
+    }
+
+    fun saveDraft() = run("Preparando") {
+        val now = draft ?: return@run
+        store(LocalProfiles.build(now.name, now.items, saved, now.source), false)
+        // O perfil novo já está completo: o mod avulso que deu origem a ele sai da lista.
+        now.source?.takeIf { !now.isCopy && !it.manifest.isLocal }?.let { library.remove(it); saved = library.list() }
+        draft = null
     }
 
     fun check(pack: SavedPack) = run("Conferindo os arquivos") {
@@ -289,17 +354,17 @@ class LauncherState(private val root: File, private val server: String, updates:
     }
 
     /** Baixa o que falta e abre o jogo já na sala. */
-    fun join(id: String) = run("Procurando a sala") {
+    fun join(id: String, withOptional: Boolean = false) = run("Procurando a sala") {
         if (!device.canPlay) throw LauncherException("Este aparelho não abre os mods: é preciso um celular de 64 bits.")
         if (device.versionOf(AMONG_US) == null) throw LauncherException("Instale o Among Us da Play Store antes.")
         // De novo no servidor: a sala pode ter fechado, enchido ou trocado de mods.
         val match = api.match(id)
         match.blocker()?.let { throw LauncherException(it) }
-        val ready = match.findPack(saved)?.takeIf { library.damaged(it).isEmpty() }
+        val ready = match.findPack(saved, withOptional)?.takeIf { library.damaged(it).isEmpty() }
         val used = when {
-            match.required.isEmpty() -> emptyList()
+            match.required.isEmpty() && !(withOptional && match.optional.isNotEmpty()) -> emptyList()
             ready != null -> ready.manifest.mods
-            else -> match.manifest().also { store(it, true) }.mods
+            else -> match.manifest(withOptional).also { store(it, true) }.mods
         }
         asking = null
         notice = null

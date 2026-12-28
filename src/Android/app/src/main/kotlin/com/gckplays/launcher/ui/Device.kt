@@ -3,6 +3,7 @@ package com.gckplays.launcher.ui
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.text.font.FontFamily
 import java.io.File
+import java.io.InputStream
 
 enum class Sound { Click, Open, Close, Success, Error, Bump, Launch }
 
@@ -17,6 +18,10 @@ interface Device {
     val canExport: Boolean
     /** Copia para a pasta Downloads do aparelho e devolve o nome final. */
     fun export(file: File, name: String): String
+    /** Nome de um arquivo que a pessoa escolheu no seletor do Android. */
+    fun pickedName(uri: String): String
+    /** Abre esse arquivo. Falha com IOException se ele sumiu ou o Android negou a leitura. */
+    fun openPicked(uri: String): InputStream
     /** Falso em celular de 32 bits ou se o app foi compilado sem o carregador (docs/android.md). */
     val canPlay: Boolean
     /** Abre o Among Us pelo carregador. A lista vazia abre sem nenhum mod. Com calm, a tela de carregamento fica parada. */

@@ -69,7 +69,7 @@ internal sealed class UnityGame : IGame
         }
     }
 
-    private static string ServerName => DestroyableSingleton<ServerManager>.InstanceExists ? DestroyableSingleton<ServerManager>.Instance.CurrentRegion?.Name ?? "" : "";
+    private static string ServerName => DestroyableSingleton<ServerManager>.InstanceExists ? DestroyableSingleton<ServerManager>.Instance.CurrentRegion is { } region ? Regions.NameOf(region) : "" : "";
 
     public MatchPhase Phase => Client is not { } client || client.NetworkMode == NetworkModes.FreePlay ? MatchPhase.None : client.GameState switch
     {
@@ -95,9 +95,9 @@ internal sealed class UnityGame : IGame
         if (client.GameState != InnerNetClient.GameStates.NotJoined) return "Saia da sala em que você está e tente de novo pelo menu do jogo.";
         if (!IsAtMainMenu) return "Volte ao menu inicial do Among Us e espere o login terminar.";
         var servers = DestroyableSingleton<ServerManager>.Instance;
-        if (servers.CurrentRegion?.Name != region)
+        if (Regions.NameOf(servers.CurrentRegion) != region)
         {
-            var target = servers.AvailableRegions.FirstOrDefault(r => r?.Name == region);
+            var target = servers.AvailableRegions.FirstOrDefault(r => Regions.NameOf(r) == region);
             if (target is null) return $"Seu jogo não tem o servidor \"{region}\" dessa sala.";
             servers.SetRegion(target);
         }

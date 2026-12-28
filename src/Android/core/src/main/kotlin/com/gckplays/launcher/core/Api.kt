@@ -35,17 +35,17 @@ class Api(server: String, private val covers: BlobStore, private val player: Str
 
     suspend fun ranking(period: String): Ranking = parse { json.decodeFromString(Ranking.serializer(), send("GET", "/v1/ranking?period=$period", null, true)) }
     suspend fun achievements(): List<Achievement> = parse { json.decodeFromString(ListSerializer(Achievement.serializer()), send("GET", "/v1/achievements", null, true)) }
-    suspend fun matches(): List<SharedMatch> = parse { json.decodeFromString(ListSerializer(SharedMatch.serializer()), send("GET", "/v1/matches")) }
+    suspend fun matches(): List<SharedMatch> = parse { json.decodeFromString(ListSerializer(SharedMatch.serializer()), send("GET", "/v1/matches?platform=android")) }
 
     /** Falha com aviso se a sala já saiu da lista. */
     suspend fun match(id: String): SharedMatch {
         if (id.isEmpty() || id.length > 64 || id.any { !it.isLetterOrDigit() && it != '-' }) throw LauncherException("Essa partida não existe.")
-        return parse { json.decodeFromString(SharedMatch.serializer(), send("GET", "/v1/matches/$id")) }
+        return parse { json.decodeFromString(SharedMatch.serializer(), send("GET", "/v1/matches/$id?platform=android")) }
     }
 
     private suspend fun code(action: String, input: String, installationId: String): Manifest {
         val code = CodeFormat.normalize(input) ?: throw LauncherException("Código inválido. O formato é GCK-XXXX-XXX.")
-        val body = buildJsonObject { put("code", code); put("installationId", installationId) }.toString()
+        val body = buildJsonObject { put("code", code); put("installationId", installationId); put("platform", "android") }.toString()
         val text = send("POST", "/v1/codes/$action", body)
         return parse {
             val answer = json.parseToJsonElement(text).jsonObject

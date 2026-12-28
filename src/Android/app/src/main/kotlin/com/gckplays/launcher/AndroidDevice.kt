@@ -12,6 +12,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import android.provider.OpenableColumns
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -23,6 +24,7 @@ import com.gckplays.launcher.ui.ModToPlay
 import com.gckplays.launcher.ui.Sound
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 
 private const val PLAY_ACTIVITY = "dev.allofus.fusioncore.PlayActivity"
 
@@ -63,6 +65,17 @@ class AndroidDevice(private val context: Context) : Device {
         // O Android muda o nome se já houver um arquivo igual.
         return resolver.query(uri, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } ?: name
     }
+
+    override fun pickedName(uri: String): String {
+        val name = try {
+            context.contentResolver.query(Uri.parse(uri), arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
+        } catch (_: RuntimeException) { null } // cada app de arquivos falha de um jeito; o endereço ainda serve
+        return name ?: Uri.parse(uri).lastPathSegment.orEmpty()
+    }
+
+    override fun openPicked(uri: String): InputStream = try {
+        context.contentResolver.openInputStream(Uri.parse(uri)) ?: throw IOException("Arquivo indisponível")
+    } catch (e: RuntimeException) { throw IOException("O Android negou a leitura", e) }
 
     override val canPlay = "arm64-v8a" in Build.SUPPORTED_ABIS &&
         try { Class.forName(PLAY_ACTIVITY, false, javaClass.classLoader); true } catch (_: ClassNotFoundException) { false }
