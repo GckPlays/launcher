@@ -2,7 +2,7 @@
 
 Código do app de Android do [GCK Launcher](https://gckplays.github.io/launcher/), o launcher de mods de Among Us do canal GCK Plays. Está sob a [GPL-3.0](LICENSE), porque o app inclui uma versão modificada do [Fusion Core](https://github.com/All-Of-Us-Mods/FusionCore), que usa essa licença.
 
-O app pronto fica na [última versão publicada](https://github.com/GckPlays/launcher/releases/latest), no arquivo `GCK-Launcher.apk`. Este ramo tem o código da versão escrita em `versao.txt`.
+O app pronto fica no [site oficial](https://gckplays.github.io/launcher/). Este ramo tem o código da versão escrita em `versao.txt`.
 
 | Pasta | Conteúdo |
 |---|---|
