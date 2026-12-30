@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,viewport-fit=cover">
 <title>GCK Launcher</title>
-<meta name="description" content="Digite o código do vídeo e jogue Among Us com os mesmos mods do GCK Plays. Grátis para Windows.">
+<meta name="description" content="Digite o código do vídeo e jogue Among Us com os mesmos mods do GCK Plays. Grátis para Windows e Android.">
 <meta property="og:title" content="GCK Launcher">
 <meta property="og:description" content="Digite o código do vídeo e jogue Among Us com os mesmos mods do GCK Plays.">
 <meta property="og:type" content="website">
@@ -13,7 +13,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#2e5654">
 <link rel="icon" href="imagens/icone.png">
-<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="estilo.css?v=2">
 </head>
 <body>
 <div class="fundo" data-camera="-18" aria-hidden="true"></div>
@@ -25,16 +25,24 @@
     <div class="camada" data-camera="18" data-giro="-1.3">
       <div class="caixa-painel"><div class="painel">
         <img src="imagens/painel-sombra.webp" width="821" height="696" alt="">
-        <a id="windows" class="botao" href="https://github.com/GckPlays/launcher/releases/latest/download/GCK-Launcher.zip"><img src="imagens/windows.webp" width="526" height="206" alt="Baixar para Windows"></a>
-        <a id="android" class="botao" href="https://github.com/GckPlays/launcher/releases/latest/download/GCK-Launcher.apk"><img src="imagens/android.webp" width="529" height="208" alt="Baixar para Android"></a>
+        <a id="windows" class="botao" tabindex="0" role="link"><img src="imagens/windows.webp" width="526" height="206" alt="Baixar para Windows"><span class="selo">05/01, 12h</span></a>
+        <a id="android" class="botao" tabindex="0" role="link"><img src="imagens/android.webp" width="529" height="208" alt="Baixar para Android"><span class="selo">05/01, 12h</span></a>
       </div></div>
       <p id="versao" class="versao">Grátis para Windows e Android</p>
     </div>
   </div>
 
   <div class="camada direita" data-camera="9" data-giro=".5" aria-live="polite">
-    <section id="inicio" class="tela">
-      <h2 class="titulo">Digite o código do vídeo e entre na partida</h2>
+    <section id="contagem" class="tela">
+      <h2 tabindex="-1" class="titulo">O lançamento está chegando</h2>
+      <div id="relogio" class="relogio" role="timer" aria-live="off">
+        <div><b>--</b><span>dias</span></div><div><b>--</b><span>horas</span></div><div><b>--</b><span>min</span></div><div><b>--</b><span>seg</span></div>
+      </div>
+      <div class="caixa"><h3>5 de janeiro, ao meio-dia</h3><p>Os downloads para Windows e Android abrem aqui em 05/01/2027 às 12:00, no horário de Brasília. Se você deixar a página aberta, os botões liberam sozinhos.</p></div>
+    </section>
+
+    <section id="inicio" class="tela" hidden>
+      <h2 tabindex="-1" class="titulo">Digite o código do vídeo e entre na partida</h2>
       <div class="caixa"><h3>Como funciona</h3><p>Pegue o código no vídeo do GCK Plays, abra o launcher e digite em Gck Code. Ele baixa os mods certos e abre o Among Us pronto para jogar.</p></div>
       <div class="caixa"><h3>Seu jogo fica intacto</h3><p>Os mods usam uma cópia separada do Among Us. Você precisa ter o jogo instalado; no PC, o teste foi feito com a versão da Steam.</p></div>
     </section>
@@ -65,6 +73,6 @@
   <p>Gratuito e feito por fã. Não inclui o Among Us. <button id="calma" type="button" aria-pressed="false">Reduzir animações</button> <a href="https://github.com/GckPlays/launcher/tree/android">Código do app de Android</a></p>
   <p lang="en">This mod is not affiliated with Among Us or Innersloth LLC, and the content contained therein is not endorsed or otherwise sponsored by Innersloth LLC. Portions of the materials contained herein are property of Innersloth LLC. © Innersloth LLC.</p>
 </footer>
-<script src="site.js"></script>
+<script src="site.js?v=2"></script>
 </body>
 </html>

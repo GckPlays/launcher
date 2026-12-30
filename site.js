@@ -30,13 +30,14 @@ document.querySelectorAll('.titulo').forEach(h => {
 });
 
 // ---------- Troca das telas da direita ----------
-let atual = $('inicio');
+let atual = $('contagem');
 let trocando = false;
 document.querySelectorAll('.tela').forEach(t => [...t.children].forEach((c, n) => c.style.setProperty('--n', n)));
 
 function mostrar(id) {
   const nova = $(id);
-  if (trocando || nova === atual) return;
+  if (nova === atual) return;
+  if (trocando) { setTimeout(mostrar, 100, id); return; }
   trocando = true;
   atual.classList.add('sai');
   setTimeout(() => {
@@ -140,12 +141,18 @@ function tripulante(tempo, tamanho, altura) {
 })(true);
 
 // ---------- Cliques ----------
-// Os links dos botões apontam para releases/latest: o GitHub sempre entrega o arquivo da versão mais recente.
 // 'sim', 'nao' ou 'talvez' (sem resposta do GitHub: o link continua funcionando).
 const publicado = { windows: 'talvez', android: 'talvez' };
+let liberado = null;
 for (const [b, tela] of [[bWindows, 'baixando'], [bAndroid, 'baixando-android']])
   b.el.addEventListener('click', e => {
     acordar();
+    if (!liberado) {
+      e.preventDefault();
+      b.giro.vel += 150; // balança a cabeça: ainda não
+      if ($('relogio').getBoundingClientRect().bottom > innerHeight) $('relogio').scrollIntoView({ block: 'center', behavior: parado.matches ? 'auto' : 'smooth' });
+      return;
+    }
     if (publicado[b.el.id] === 'nao') {
       e.preventDefault();
       b.giro.vel += 150; // balança a cabeça: ainda não
@@ -159,16 +166,18 @@ for (const [b, tela] of [[bWindows, 'baixando'], [bAndroid, 'baixando-android']]
   });
 document.querySelectorAll('.voltar').forEach(b => b.addEventListener('click', () => mostrar('inicio')));
 
-// A última Release diz a versão e quais arquivos existem.
-fetch('https://api.github.com/repos/GckPlays/launcher/releases/latest').then(async r => {
-  const versao = r.ok ? await r.json() : null;
-  if (!versao && r.status !== 404) return;
+// A última Release diz a versão e quais arquivos existem. Se faltar algum, pergunta de novo depois.
+async function consultar() {
+  const r = await fetch('https://api.github.com/repos/GckPlays/launcher/releases/latest').catch(() => null);
+  const versao = r?.ok ? await r.json() : null;
+  if (!liberado || (!versao && r?.status !== 404)) return;
   const tem = nome => versao?.assets.some(a => a.name === nome);
   publicado.windows = tem('GCK-Launcher.zip') ? 'sim' : 'nao';
   publicado.android = tem('GCK-Launcher.apk') ? 'sim' : 'nao';
   const onde = [publicado.windows === 'sim' && 'Windows', publicado.android === 'sim' && 'Android'].filter(Boolean).join(' e ');
   $('versao').textContent = onde ? `Versão ${versao.tag_name.replace(/^v/, '')} para ${onde}` : 'O download abre em breve';
-}).catch(() => {});
+  if (publicado.windows === 'nao' || publicado.android === 'nao') setTimeout(consultar, 90000);
+}
 
 // ---------- Quadro a quadro ----------
 // Só roda enquanto alguma mola se mexe. Com tudo parado, não gasta nada.
@@ -211,3 +220,62 @@ $('calma').addEventListener('click', () => {
 });
 // A câmera treme quando a logo bate no chão.
 setTimeout(() => { cam.y.vel -= 5; cam.zoom.vel -= .18; bWindows.amassa.vel += 2.5; bAndroid.amassa.vel += 2.5; acordar(); }, 420);
+
+// ---------- Lançamento ----------
+// 12:00 em Brasília, o mesmo instante para todo mundo. A hora vem do servidor do site, porque o relógio do
+// aparelho pode estar errado ou ser adiantado de propósito. Sem resposta, vale o relógio do aparelho.
+const LANCAMENTO = Date.parse('2027-01-05T12:00:00-03:00');
+// Os links apontam para releases/latest: o GitHub sempre entrega o arquivo da versão mais recente.
+const ARQUIVOS = { windows: 'GCK-Launcher.zip', android: 'GCK-Launcher.apk' };
+let base = Date.now() - performance.now();
+async function acertarHora() {
+  try {
+    const r = await fetch(location.pathname, { method: 'HEAD', cache: 'no-store' });
+    const hora = Date.parse(r.headers.get('date'));
+    if (hora) base = hora - performance.now();
+  } catch {}
+  conferir();
+}
+function mudar(abre) {
+  const primeira = liberado === null, fechaDeNovo = liberado && !abre;
+  liberado = abre;
+  document.documentElement.classList.toggle('travado', !abre);
+  for (const id in ARQUIVOS) {
+    if (abre) $(id).href = `https://github.com/GckPlays/launcher/releases/latest/download/${ARQUIVOS[id]}`;
+    else $(id).removeAttribute('href');
+    $(id).setAttribute('aria-disabled', !abre);
+  }
+  $('versao').textContent = abre ? 'Grátis para Windows e Android' : 'Downloads abrem em 05/01 às 12:00';
+  if (abre) consultar();
+  if (primeira || fechaDeNovo) { // sem transição: a página acabou de abrir
+    const tela = $(abre ? 'inicio' : 'contagem');
+    atual.hidden = true;
+    tela.hidden = false;
+    atual = tela;
+  } else {
+    mostrar('inicio');
+    for (const b of botoes) b.amassa.vel += 6;
+    cam.zoom.vel += .8;
+    acordar();
+    for (let n = 0; n < 8; n++) setTimeout(tripulante, n * 160, 2400 + n * 150, 70 + n * 12, .08 + n * .1);
+  }
+}
+const casas = [...document.querySelectorAll('#relogio b')];
+function conferir() {
+  const falta = LANCAMENTO - base - performance.now();
+  if (falta <= 0 !== liberado) mudar(falta <= 0);
+  if (liberado) return;
+  const s = Math.ceil(falta / 1000);
+  [Math.floor(s / 86400), Math.floor(s / 3600) % 24, Math.floor(s / 60) % 60, s % 60].forEach((v, i) => {
+    const texto = String(v).padStart(2, '0');
+    if (casas[i].textContent === texto) return;
+    casas[i].textContent = texto;
+    casas[i].classList.remove('bate');
+    requestAnimationFrame(() => casas[i].classList.add('bate'));
+  });
+}
+conferir();
+acertarHora();
+setInterval(conferir, 250);
+// Depois de dormir, o aparelho pode ter perdido a conta.
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !liberado) acertarHora(); });
