@@ -221,6 +221,50 @@ $('calma').addEventListener('click', () => {
 // A câmera treme quando a logo bate no chão.
 setTimeout(() => { cam.y.vel -= 5; cam.zoom.vel -= .18; bWindows.amassa.vel += 2.5; bAndroid.amassa.vel += 2.5; acordar(); }, 420);
 
+// ---------- Presença ----------
+// Cada navegador sorteia um número uma vez e guarda. O servidor conta cada número uma vez só.
+const SERVIDOR = 'https://gck-launcher.onrender.com';
+let meuNumero = null, jaMarquei = false;
+try { meuNumero = localStorage.getItem('presenca'); jaMarquei = localStorage.getItem('presenca-marcada') === '1'; } catch {}
+if (!/^[0-9a-f]{64}$/.test(meuNumero)) {
+  meuNumero = [...crypto.getRandomValues(new Uint8Array(32))].map(b => b.toString(16).padStart(2, '0')).join('');
+  jaMarquei = false;
+}
+async function marcarPresenca(clicou) {
+  const botao = $('presenca'), texto = $('esperando');
+  const dizer = t => { texto.textContent = t; texto.hidden = !t; };
+  botao.disabled = true;
+  // O servidor gratuito dorme quando ninguém usa e leva até um minuto para acordar.
+  const demora = setTimeout(() => clicou && dizer('Marcando. Pode levar até um minuto...'), 2500);
+  try {
+    const r = await fetch(`${SERVIDOR}/v1/presence`, { method: 'POST', body: meuNumero, signal: AbortSignal.timeout(100000) });
+    const resposta = await r.json();
+    if (!r.ok) throw r.status === 429 && resposta.error;
+    try { localStorage.setItem('presenca', meuNumero); localStorage.setItem('presenca-marcada', '1'); } catch {}
+    const mais = resposta.count - 1;
+    botao.hidden = true;
+    dizer(mais < 1 ? 'Você é a primeira pessoa esperando!!!!!!!!'
+      : `Você e mais ${mais.toLocaleString('pt-BR')} ${mais === 1 ? 'pessoa' : 'pessoas'} estão esperando!!!!!!!!`);
+    if (!clicou) return;
+    texto.classList.add('marcou');
+    cam.zoom.vel += .5;
+    acordar();
+    for (let n = 0; n < 4; n++) setTimeout(tripulante, n * 160, 2400 + n * 180, 80 + n * 12, .1 + n * .2);
+  } catch (motivo) {
+    botao.hidden = false;
+    if (clicou) dizer(typeof motivo === 'string' ? motivo : 'Não deu para marcar agora. Tente de novo.');
+  } finally {
+    clearTimeout(demora);
+    botao.disabled = false;
+  }
+}
+$('presenca').addEventListener('click', () => marcarPresenca(true));
+function prepararPresenca() {
+  if (liberado) return;
+  if (jaMarquei) marcarPresenca(false);
+  else fetch(`${SERVIDOR}/health`, { mode: 'no-cors' }).catch(() => {}); // já vai acordando o servidor
+}
+
 // ---------- Lançamento ----------
 // 12:00 em Brasília, o mesmo instante para todo mundo. A hora vem do servidor do site, porque o relógio do
 // aparelho pode estar errado ou ser adiantado de propósito. Sem resposta, vale o relógio do aparelho.
@@ -276,6 +320,7 @@ function conferir() {
 }
 conferir();
 acertarHora();
+prepararPresenca();
 setInterval(conferir, 250);
 // Depois de dormir, o aparelho pode ter perdido a conta.
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !liberado) acertarHora(); });
