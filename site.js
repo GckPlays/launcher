@@ -159,6 +159,7 @@ for (const [b, tela] of [[bWindows, 'baixando'], [bAndroid, 'baixando-android']]
       mostrar('sem-versao');
       return;
     }
+    contarDownload(b.el.id);
     b.amassa.vel += 5;
     cam.zoom.vel += .5;
     mostrar(tela);
@@ -230,6 +231,7 @@ if (!/^[0-9a-f]{64}$/.test(meuNumero)) {
   meuNumero = [...crypto.getRandomValues(new Uint8Array(32))].map(b => b.toString(16).padStart(2, '0')).join('');
   jaMarquei = false;
 }
+const guardarNumero = () => { try { localStorage.setItem('presenca', meuNumero); } catch {} };
 async function marcarPresenca(clicou) {
   const botao = $('presenca'), texto = $('esperando');
   const dizer = t => { texto.textContent = t; texto.hidden = !t; };
@@ -240,7 +242,8 @@ async function marcarPresenca(clicou) {
     const r = await fetch(`${SERVIDOR}/v1/presence`, { method: 'POST', body: meuNumero, signal: AbortSignal.timeout(100000) });
     const resposta = await r.json();
     if (!r.ok) throw r.status === 429 && resposta.error;
-    try { localStorage.setItem('presenca', meuNumero); localStorage.setItem('presenca-marcada', '1'); } catch {}
+    guardarNumero();
+    try { localStorage.setItem('presenca-marcada', '1'); } catch {}
     const mais = resposta.count - 1;
     botao.hidden = true;
     dizer(mais < 1 ? 'Você é a primeira pessoa esperando!!!!!!!!'
@@ -264,6 +267,38 @@ function prepararPresenca() {
   if (jaMarquei) marcarPresenca(false);
   else fetch(`${SERVIDOR}/health`, { mode: 'no-cors' }).catch(() => {}); // já vai acordando o servidor
 }
+
+// ---------- Contador de downloads ----------
+// Conta quem baixou pelos botões daqui, uma vez por navegador em cada plataforma. Aparece só depois do lançamento.
+let totalNaTela = 0, subindo = 0;
+function mostrarDownloads(total) {
+  if (!liberado || !(total > 0) || total === totalNaTela) return;
+  const numero = $('downloads').querySelector('b');
+  const de = totalNaTela, inicio = performance.now(), tempo = parado.matches ? 0 : 1100;
+  totalNaTela = total;
+  $('downloads').hidden = false;
+  $('downloads').querySelector('span').textContent = total === 1 ? 'download' : 'downloads';
+  cancelAnimationFrame(subindo);
+  (function passo() {
+    const p = tempo ? Math.min(1, (performance.now() - inicio) / tempo) : 1;
+    numero.textContent = Math.round(de + (total - de) * (1 - (1 - p) ** 3)).toLocaleString('pt-BR');
+    if (p < 1) { subindo = requestAnimationFrame(passo); return; }
+    numero.classList.remove('bate');
+    requestAnimationFrame(() => numero.classList.add('bate'));
+  })();
+}
+async function pedirTotal(caminho, opcoes) {
+  try {
+    const r = await fetch(`${SERVIDOR}/v1/downloads${caminho}`, opcoes);
+    if (r.ok) mostrarDownloads((await r.json()).count);
+  } catch {} // sem resposta, o contador fica como está e o download segue
+}
+const lerDownloads = () => pedirTotal('');
+function contarDownload(plataforma) {
+  guardarNumero();
+  pedirTotal(`/${plataforma}`, { method: 'POST', body: meuNumero, keepalive: true });
+}
+setInterval(() => { if (liberado && !document.hidden) lerDownloads(); }, 60000);
 
 // ---------- Lançamento ----------
 // 12:00 em Brasília, o mesmo instante para todo mundo. A hora vem do servidor do site, porque o relógio do
@@ -290,7 +325,7 @@ function mudar(abre) {
     $(id).setAttribute('aria-disabled', !abre);
   }
   $('versao').textContent = abre ? 'Grátis para Windows e Android' : 'Downloads abrem em 05/01 às 12:00';
-  if (abre) consultar();
+  if (abre) { consultar(); lerDownloads(); }
   if (primeira || fechaDeNovo) { // sem transição: a página acabou de abrir
     const tela = $(abre ? 'inicio' : 'contagem');
     atual.hidden = true;
